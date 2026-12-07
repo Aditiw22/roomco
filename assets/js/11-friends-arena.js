@@ -37,7 +37,7 @@
   }
   const store = (k, v) => {
     try {
-      if (v == null) {
+      if (v === null || v === undefined) {
         localStorage.removeItem(k);
       } else {
         localStorage.setItem(k, v);
@@ -58,7 +58,7 @@
   function h(tag, attrs, ...kids) {
     const e = document.createElement(tag);
     for (const [n, v] of Object.entries(attrs || {})) {
-      if (v == null || v === false) {
+      if (v === null || v === undefined || v === false) {
         continue;
       }
       if (n === 'class') {
@@ -72,7 +72,7 @@
       }
     }
     for (const c of kids.flat()) {
-      if (c == null || c === false) {
+      if (c === null || c === undefined || c === false) {
         continue;
       }
       e.append(c.nodeType ? c : document.createTextNode(String(c)));

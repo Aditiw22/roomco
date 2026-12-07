@@ -3,7 +3,7 @@
   const SK = 'roomco_fc_session';
   const $ = (s, r = document) => r.querySelector(s);
   const esc = (s) =>
-    String(s == null ? '' : s).replace(
+    String(s === null || s === undefined ? '' : s).replace(
       /[&<>"]/g,
       (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]
     );
