@@ -1,6 +1,6 @@
 const { guard, sanitizeDeep } = require('./_guard.cjs');
+const { buildPrompt } = require('./_prompts.cjs');
 // Secure Gemini proxy for RoomCo. Configure GEMINI_API_KEY in Vercel.
-const MAX_PROMPT_CHARS = 8000;
 const MAX_IMAGE_BYTES = 3 * 1024 * 1024;
 const ALLOWED_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 
@@ -73,15 +73,6 @@ function geminiReply(status, body) {
 }
 
 /**
- * Check the prompt text.
- * @param {*} prompt - Prompt.
- * @returns {boolean} True when valid.
- */
-function isValidPrompt(prompt) {
-  return typeof prompt === 'string' && Boolean(prompt.trim()) && prompt.length <= MAX_PROMPT_CHARS;
-}
-
-/**
  * Validate an inline image data URL.
  * @param {*} image - Data URL.
  * @returns {{part: Object}|{status: number, error: string}} Part or rejection.
@@ -117,10 +108,11 @@ function parseJudgeRequest(raw) {
   if (!body || typeof body !== 'object' || Array.isArray(body)) {
     return rejectRequest(400, 'Invalid request');
   }
-  if (!isValidPrompt(body.prompt)) {
-    return rejectRequest(400, 'Prompt must be between 1 and 8000 characters');
+  const prompt = buildPrompt(body);
+  if (!prompt) {
+    return rejectRequest(400, 'Invalid case');
   }
-  const parts = [{ text: body.prompt }];
+  const parts = [{ text: prompt }];
   if (body.image === undefined) {
     return { parts };
   }

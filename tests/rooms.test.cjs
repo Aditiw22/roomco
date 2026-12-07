@@ -20,9 +20,10 @@ const mockRes = () => {
 };
 
 let ipCounter = 0;
+const KEY = 'a'.repeat(32);
 const request = (method, body, headers = {}) => ({
   method,
-  body,
+  body: body && typeof body === 'object' ? { key: KEY, ...body } : body,
   headers: { 'x-forwarded-for': `10.0.0.${++ipCounter}`, ...headers },
 });
 
@@ -35,7 +36,14 @@ function installFakeRedis() {
   const run = ([cmd, ...args]) => {
     const set = (k) => sets.get(k) || sets.set(k, new Set()).get(k);
     switch (cmd) {
+      case 'GET':
+        return strings.get(args[0]) ?? null;
+      case 'EXPIRE':
+        return 1;
       case 'SET':
+        if (args.includes('NX') && strings.has(args[0])) {
+          return null;
+        }
         strings.set(args[0], args[1]);
         return 'OK';
       case 'SADD':
@@ -166,7 +174,7 @@ test(
         '{"id":"r2","name":"<img src=x onerror=alert(1)>","__proto__":{"polluted":1}}'
       );
       await handler(request('POST', body), mockRes());
-      const stored = [...fake.strings.values()][0];
+      const stored = [...fake.strings].find(([k]) => k.startsWith('rc:room:'))[1];
       assert.ok(!stored.includes('<'));
       assert.strictEqual({}.polluted, undefined);
     } finally {
@@ -186,6 +194,25 @@ test(
       assert.strictEqual(res.statusCode, 502);
     } finally {
       globalThis.fetch = original;
+    }
+  })
+);
+
+test(
+  'another device cannot overwrite a room, and the key is never listed',
+  withEnv(async () => {
+    const fake = installFakeRedis();
+    try {
+      await handler(request('POST', { id: 'mine', xp: 5 }), mockRes());
+      const attack = mockRes();
+      await handler(request('POST', { id: 'mine', xp: 0, key: 'b'.repeat(32) }), attack);
+      assert.strictEqual(attack.statusCode, 403);
+      const get = mockRes();
+      await handler(request('GET'), get);
+      assert.strictEqual(get.body.rooms[0].xp, 5);
+      assert.ok(!JSON.stringify(get.body).includes(KEY));
+    } finally {
+      fake.restore();
     }
   })
 );

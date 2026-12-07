@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- Removed two duplicate Friends Court clients and the legacy `/api/friends` endpoint.
+- Judge prompts are built server-side; rooms can only be updated by their owner.
+- Skip link works. Added browser tests.
+
 ### Added
 
 - Service worker, offline page and sitemap.

@@ -44,9 +44,6 @@ const nm = () => ({
   a: $('#nameA').value.trim() || 'Roomie A',
   b: $('#nameB').value.trim() || 'Roomie B',
 });
-/**
- * Sync names.
- */
 function syncNames() {
   const n = nm();
   $('#labA').textContent = n.a;
@@ -62,10 +59,6 @@ const exps = [
   { item: 'Wi-Fi recharge', amt: 399, by: 'B' },
   { item: 'Doodh + bread', amt: 96, by: 'A' },
 ];
-/**
- * Render exp.
- * @param {*} focusLast - Focus last.
- */
 function renderExp(focusLast) {
   const L = $('#expList');
   L.textContent = '';
@@ -134,9 +127,6 @@ $('#addExp').addEventListener('click', () => {
   settle();
   sfx('pop');
 });
-/**
- * Calc settle.
- */
 function calcSettle() {
   const n = nm();
   const total = exps.reduce((s, x) => s + (Number(x.amt) || 0), 0);
@@ -149,9 +139,6 @@ function calcSettle() {
     ? { text: `${n.b} → ${n.a} ko dega`, amt: diff, total }
     : { text: `${n.a} → ${n.b} ko dega`, amt: -diff, total };
 }
-/**
- * Settle.
- */
 function settle() {
   const s = calcSettle();
   $('#settleText').textContent = `${s.text} · total ${rupee(s.total)}`;
@@ -171,14 +158,6 @@ const roomLoading = [
   'CCTV footage (tumhari Insta story) check ho rahi hai…',
   'Saza decide ho rahi hai… 😈',
 ];
-const moodText = {
-  warden: 'a strict, dramatic hostel warden who loves rules and fines',
-  senior: 'a chill final-year senior who settles fights with bro-logic and chai',
-  savage: 'a savage Gen-Z roast judge who is brutally funny but fair',
-};
-/**
- * Local room.
- */
 function localRoom() {
   const n = nm();
   const fa = Math.round(25 + Math.random() * 50);
@@ -200,10 +179,6 @@ function localRoom() {
     ]),
   };
 }
-/**
- * Clean room.
- * @param {*} r - R.
- */
 function cleanRoom(r) {
   if (!r || typeof r !== 'object') {
     return null;
@@ -226,12 +201,6 @@ function cleanRoom(r) {
   };
 }
 let lastRoom = null;
-/**
- * Render room.
- * @param {*} r - R.
- * @param {boolean} isAI - Is ai.
- * @param {*} appeal - Appeal.
- */
 function renderRoom(r, isAI, appeal) {
   const n = nm();
   lastRoom = r;
@@ -268,11 +237,6 @@ function renderRoom(r, isAI, appeal) {
   setTimeout(() => sfx('win'), 300);
   RC.onRoom(r, appeal, txt);
 }
-/**
- * Run room.
- * @param {*} appeal - Appeal.
- * @returns {Promise<*>} Resolves when the work is done.
- */
 async function runRoom(appeal) {
   const btns = [$('#roomGo'), $('#appealBtn')];
   btns.forEach((b) => (b.disabled = true));
@@ -291,15 +255,19 @@ async function runRoom(appeal) {
   }
   const n = nm();
   const s = calcSettle();
-  const prompt = `You are the judge of "Room Court", settling a roommate fight in an Indian college hostel. Your personality: ${moodText[appeal ? 'savage' : mood]}. Write in Hinglish (Hindi in Roman script + English), Gen-Z meme tone, funny but genuinely fair. No slurs, no body-shaming, punishments must be harmless and doable (chores, buying snacks, house rules).
-${appeal ? 'This is an APPEAL to the High Court after a first verdict; be extra dramatic and you may change the blame split.' : ''}
-Roommate A: ${n.a}. Roommate B: ${n.b}.
-Charges filed: ${[...picked].join(', ') || 'general roommate drama'}.
-${n.a}'s side: """${$('#sideA').value.trim().slice(0, 600)}"""
-${n.b}'s side: """${$('#sideB').value.trim().slice(0, 600)}"""
-Shared expense status (already calculated, do not change numbers): ${s.text}, ${rupee(s.amt)}.
-Reply with only JSON: {"faultA": integer 0-100 (how much ${n.a} is at fault; ${n.b} gets the rest), "headline": string (max 8 words), "ruling": string (max 45 words, address both by name), "sentences": [3 strings, each a specific funny-but-doable punishment or house rule naming who must do it, max 18 words], "meme": string (one savage one-liner, max 12 words, may end with one emoji)}`;
-  const r = cleanRoom(await askJudge(prompt, { fresh: true }));
+  const r = cleanRoom(
+    await askJudge({
+      type: 'room',
+      nameA: n.a,
+      nameB: n.b,
+      sideA: $('#sideA').value,
+      sideB: $('#sideB').value,
+      charges: [...picked],
+      mood,
+      appeal: Boolean(appeal),
+      settlement: `${s.text}, ${rupee(s.amt)}`,
+    })
+  );
   clearInterval(iv);
   card.classList.remove('loading');
   btns.forEach((b) => (b.disabled = false));

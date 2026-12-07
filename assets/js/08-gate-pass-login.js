@@ -30,10 +30,6 @@ const phash = (s) => {
   }
   return h.toString(36);
 };
-/**
- * Say.
- * @param {*} t - T.
- */
 function say(t) {
   const b = $('#guardSays');
   b.textContent = t;
@@ -41,9 +37,6 @@ function say(t) {
   void b.offsetWidth;
   b.style.animation = '';
 }
-/**
- * Paint user.
- */
 function paintUser() {
   $('#meChip').hidden = !user;
   if (user) {
@@ -51,9 +44,6 @@ function paintUser() {
     $('#meName').textContent = user.name;
   }
 }
-/**
- * Show gate.
- */
 function showGate() {
   $('#gate').hidden = false;
   gateNew = !user;
@@ -177,9 +167,6 @@ $('#gateForm').addEventListener('submit', (e) => {
   say('Approved ✅ Andar jao, aur jhagda mat karna!');
   setTimeout(openGate, 750);
 });
-/**
- * Open gate.
- */
 function openGate() {
   const d = el('div', 'doors');
   d.append(el('i'), el('i'));

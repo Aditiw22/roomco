@@ -5,9 +5,6 @@
  */
 
 (function () {
-  /**
-   * Init.
-   */
   function init() {
     const d = document;
     if (!d.documentElement.lang) {
@@ -26,9 +23,17 @@
         first.parentElement.setAttribute('role', 'main');
         first.parentElement.id = first.parentElement.id || 'main-content';
       }
-    } else {
-      d.querySelector('main').id = 'main-content';
     }
+    d.querySelectorAll('.skip-link').forEach((link) =>
+      link.addEventListener('click', (event) => {
+        const main = d.querySelector('main');
+        if (main) {
+          event.preventDefault();
+          main.tabIndex = -1;
+          main.focus();
+        }
+      })
+    );
     const nav = d.querySelector('nav');
     if (nav && !nav.getAttribute('aria-label')) {
       nav.setAttribute('aria-label', 'Primary');

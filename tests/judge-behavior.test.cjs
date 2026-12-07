@@ -123,7 +123,7 @@ test('other methods get 405 with an Allow header', async () => {
 
 test('POST without an API key gets 503', async () => {
   await withEnv(undefined, null, async () => {
-    const res = await postJudge({ prompt: 'hello' });
+    const res = await postJudge({ type: 'room', sideA: 'who ate my maggi?' });
     assert.strictEqual(res.statusCode, 503);
   });
 });
@@ -137,7 +137,7 @@ test('POST without a prompt gets 400', async () => {
 
 test('POST with an unsupported image type gets 400', async () => {
   await withEnv('test-key', null, async () => {
-    const res = await postJudge({ prompt: 'hi', image: 'data:image/gif;base64,AAAA' });
+    const res = await postJudge({ type: 'mess', dish: 'Dal', image: 'data:image/gif;base64,AAAA' });
     assert.strictEqual(res.statusCode, 400);
   });
 });
@@ -149,7 +149,7 @@ test('a good answer is passed through and the key travels in a header', async ()
     return geminiAnswer('{"verdict":"ok"}');
   };
   await withEnv('test-key', fakeFetch, async () => {
-    const res = await postJudge({ prompt: 'who ate my maggi?' });
+    const res = await postJudge({ type: 'room', sideA: 'who ate my maggi?' });
     assert.strictEqual(res.statusCode, 200);
     assert.deepStrictEqual(res.body, { verdict: 'ok' });
     assert.ok(!seen.url.includes('test-key'), 'key must not appear in the URL');
@@ -162,7 +162,7 @@ test('upstream 429 is reported as 429', async () => {
     'test-key',
     async () => ({ ok: false, status: 429 }),
     async () => {
-      const res = await postJudge({ prompt: 'hello' });
+      const res = await postJudge({ type: 'room', sideA: 'who ate my maggi?' });
       assert.strictEqual(res.statusCode, 429);
     }
   );
@@ -173,7 +173,7 @@ test('upstream failure is reported as 502', async () => {
     'test-key',
     async () => ({ ok: false, status: 500 }),
     async () => {
-      const res = await postJudge({ prompt: 'hello' });
+      const res = await postJudge({ type: 'room', sideA: 'who ate my maggi?' });
       assert.strictEqual(res.statusCode, 502);
     }
   );
@@ -184,7 +184,7 @@ test('an empty model answer is reported as 502', async () => {
     'test-key',
     async () => geminiAnswer('   '),
     async () => {
-      const res = await postJudge({ prompt: 'hello' });
+      const res = await postJudge({ type: 'room', sideA: 'who ate my maggi?' });
       assert.strictEqual(res.statusCode, 502);
     }
   );
@@ -198,7 +198,7 @@ test('a non-JSON model answer gives a generic 500 without details', async () => 
       'test-key',
       async () => geminiAnswer('definitely not json'),
       async () => {
-        const res = await postJudge({ prompt: 'hello' });
+        const res = await postJudge({ type: 'room', sideA: 'who ate my maggi?' });
         assert.strictEqual(res.statusCode, 500);
         assert.deepStrictEqual(res.body, { error: 'Judge request failed' });
       }

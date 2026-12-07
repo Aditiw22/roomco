@@ -13,6 +13,8 @@ const { config, redis } = require('./_redis.cjs');
 
 const INDEX_KEY = 'rc:rooms';
 const KEY_PREFIX = 'rc:room:';
+const OWNER_PREFIX = 'rc:owner:';
+const OWNER_KEY_RE = /^[a-f0-9]{32}$/;
 const TTL_SECONDS = 30 * 24 * 60 * 60;
 const MAX_ROOMS = 1000;
 const MAX_LIST = 300;
@@ -21,11 +23,6 @@ const MAX_REQUEST_BYTES = 40000;
 
 const hashId = (id) => crypto.createHash('sha256').update(id).digest('hex').slice(0, 32);
 
-/**
- * List rooms.
- * @param {*} cfg - Cfg.
- * @returns {Promise<*>} Resolves when the work is done.
- */
 async function listRooms(cfg) {
   const [members] = await redis(cfg, [['SMEMBERS', INDEX_KEY]]);
   if (!Array.isArray(members) || members.length === 0) {
@@ -51,10 +48,6 @@ async function listRooms(cfg) {
   return rooms.slice(0, MAX_LIST);
 }
 
-/**
- * Read body.
- * @param {*} req - Req.
- */
 function readBody(req) {
   let body = req.body;
   if (typeof body === 'string') {
@@ -67,13 +60,6 @@ function readBody(req) {
   return body && typeof body === 'object' && !Array.isArray(body) ? body : null;
 }
 
-/**
- * Save room.
- * @param {*} cfg - Cfg.
- * @param {*} req - Req.
- * @param {*} res - Res.
- * @returns {Promise<*>} Resolves when the work is done.
- */
 async function saveRoom(cfg, req, res) {
   const size = Number((req.headers && req.headers['content-length']) || 0);
   if (size > MAX_REQUEST_BYTES) {
@@ -84,7 +70,12 @@ async function saveRoom(cfg, req, res) {
     return res.status(400).json({ error: 'Expected a JSON object' });
   }
 
-  const doc = sanitizeDeep(body, {
+  const { key, ...fields } = body;
+  if (typeof key !== 'string' || !OWNER_KEY_RE.test(key)) {
+    return res.status(400).json({ error: 'Room key is required' });
+  }
+
+  const doc = sanitizeDeep(fields, {
     maxString: 200,
     maxDepth: 4,
     maxItems: 100,
@@ -112,7 +103,17 @@ async function saveRoom(cfg, req, res) {
     return res.status(429).json({ error: 'Leaderboard is full' });
   }
 
+  const owner = crypto.createHash('sha256').update(key).digest('hex');
+  const [, storedOwner] = await redis(cfg, [
+    ['SET', OWNER_PREFIX + hash, owner, 'NX', 'EX', TTL_SECONDS],
+    ['GET', OWNER_PREFIX + hash],
+  ]);
+  if (storedOwner !== owner) {
+    return res.status(403).json({ error: 'This room belongs to another device' });
+  }
+
   await redis(cfg, [
+    ['EXPIRE', OWNER_PREFIX + hash, TTL_SECONDS],
     ['SET', KEY_PREFIX + hash, json, 'EX', TTL_SECONDS],
     ['SADD', INDEX_KEY, hash],
   ]);

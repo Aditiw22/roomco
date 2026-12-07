@@ -10,7 +10,12 @@ Tells the front end whether the AI judge is available.
 
 ## `POST /api/judge`
 
-Sends a Mess Court or Room Court case and returns the AI verdict as a JSON object.
+Sends case facts and returns the AI verdict. The prompt is built on the server.
+
+- Mess: `{ type: "mess", dish, notes?, image? }`
+- Room: `{ type: "room", nameA, nameB, sideA, sideB, charges, mood, appeal, settlement }`
+
+Anything else gets **400**.
 
 Before the model is called, the request passes through `api/_guard.cjs`:
 
@@ -37,6 +42,8 @@ Returns the shared leaderboard.
 - **502** when the store is unreachable. Successful responses are cached at the edge for 10 seconds.
 
 ## `POST /api/rooms`
+
+The body needs a `key` (32 hex characters). The first key to save a room owns it; other keys get **403**.
 
 Stores or updates one room document. The body is a JSON object that must contain an `id`.
 

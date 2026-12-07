@@ -75,9 +75,6 @@ const SLOTS = [
   ['hit', 'Gavel + stamp', 'Verdict ka dhamaka'],
   ['win', 'Jeet / confetti', 'Level up, achievements'],
 ];
-/**
- * Ctx.
- */
 function ctx() {
   actx = actx || new (window.AudioContext || window.webkitAudioContext)();
   if (actx.state === 'suspended') {
@@ -85,10 +82,6 @@ function ctx() {
   }
   return actx;
 }
-/**
- * Tone.
- * @param {Object} options - Options object.
- */
 function tone(a, [f1, f2, ty, v, d, del = 0]) {
   const t = a.currentTime + del,
     o = a.createOscillator(),
@@ -103,10 +96,6 @@ function tone(a, [f1, f2, ty, v, d, del = 0]) {
   o.start(t);
   o.stop(t + d + 0.05);
 }
-/**
- * B64buf.
- * @param {*} u - U.
- */
 function b64buf(u) {
   const s = atob(u.split(',')[1]);
   const b = new Uint8Array(s.length);
@@ -115,12 +104,6 @@ function b64buf(u) {
   }
   return b.buffer;
 }
-/**
- * Load slot.
- * @param {*} slot - Slot.
- * @param {*} ab - Ab.
- * @returns {Promise<*>} Resolves when the work is done.
- */
 async function loadSlot(slot, ab) {
   try {
     bufs[slot] = await ctx().decodeAudioData(ab);
@@ -145,11 +128,6 @@ addEventListener(
   },
   { once: true, capture: true }
 );
-/**
- * Play slot.
- * @param {*} slot - Slot.
- * @param {*} tick - Tick.
- */
 function playSlot(slot, tick) {
   if (!interacted || (snd.pack === 'silent' && !bufs[slot])) {
     return;
@@ -171,19 +149,12 @@ function playSlot(slot, tick) {
     );
   } catch (e) {}
 }
-/**
- * Sfx.
- * @param {*} kind - Kind.
- */
 function sfx(kind) {
   playSlot(
     { pop: 'tap', tick: 'tap', thud: 'hit', stamp: 'hit', win: 'win' }[kind] || 'tap',
     kind === 'tick'
   );
 }
-/**
- * Save snd.
- */
 function saveSnd() {
   const keep = { pack: snd.pack, vol: snd.vol, names: snd.names };
   SLOTS.forEach(([k]) => {
@@ -360,10 +331,6 @@ $('#vol').addEventListener('input', (e) => {
   saveSnd();
 });
 $('#vol').addEventListener('change', () => playSlot('tap'));
-/**
- * Open drawer.
- * @param {*} o - O.
- */
 function openDrawer(o) {
   $('#drawer').hidden = !o;
   $('#backdrop').hidden = !o;
@@ -382,10 +349,6 @@ document.addEventListener('keydown', (e) => {
     openDrawer(false);
   }
 });
-/**
- * Toast.
- * @param {string} msg - Msg.
- */
 function toast(msg) {
   const el = document.createElement('div');
   el.className = 'toast';
@@ -393,9 +356,6 @@ function toast(msg) {
   $('#toasts').appendChild(el);
   setTimeout(() => el.remove(), 2800);
 }
-/**
- * Confetti.
- */
 function confetti() {
   if (reduced) {
     return;
@@ -416,13 +376,6 @@ function confetti() {
   document.body.appendChild(box);
   setTimeout(() => box.remove(), 3400);
 }
-/**
- * Copy text.
- * @param {*} txt - Txt.
- * @param {*} okMsg - Ok msg.
- * @param {*} fallbackEl - Fallback el.
- * @returns {Promise<*>} Resolves when the work is done.
- */
 async function copyText(txt, okMsg, fallbackEl) {
   try {
     await navigator.clipboard.writeText(txt);

@@ -24,11 +24,6 @@ const clampInt = (value, lo, hi) => Math.min(hi, Math.max(lo, Math.round(value))
 const text = (value, max) =>
   typeof value === 'string' ? value.replace(/[<>]/g, '').trim().slice(0, max) : '';
 
-/**
- * Normalize verdict.
- * @param {*} raw - Raw.
- * @param {*} source - Source.
- */
 function normalizeVerdict(raw, source) {
   if (!raw || typeof raw !== 'object') {
     return null;
@@ -58,10 +53,6 @@ function normalizeVerdict(raw, source) {
   };
 }
 
-/**
- * Fallback verdict.
- * @param {*} c - C.
- */
 function fallbackVerdict(c) {
   const n = parseInt(crypto.createHash('sha256').update(c.id).digest('hex').slice(0, 6), 16);
   const claimantBlame = 40 + (n % 21);
@@ -77,10 +68,6 @@ function fallbackVerdict(c) {
   };
 }
 
-/**
- * Build prompt.
- * @param {*} c - C.
- */
 function buildPrompt(c) {
   return [
     'You are the funny but fair judge of a hostel court called RoomCo. Two friends have a dispute.',
@@ -101,12 +88,6 @@ function buildPrompt(c) {
   ].join('\n');
 }
 
-/**
- * Ai verdict.
- * @param {*} c - C.
- * @param {*} timeoutMs - Timeout ms.
- * @returns {Promise<*>} Resolves when the work is done.
- */
 async function aiVerdict(c, timeoutMs = 20000) {
   const key = process.env.GEMINI_API_KEY;
   if (!key) {
@@ -145,11 +126,6 @@ async function aiVerdict(c, timeoutMs = 20000) {
   }
 }
 
-/**
- * Judge case.
- * @param {*} c - C.
- * @returns {Promise<*>} Resolves when the work is done.
- */
 async function judgeCase(c) {
   return (await aiVerdict(c)) || fallbackVerdict(c);
 }
