@@ -255,19 +255,18 @@ async function runRoom(appeal) {
   }
   const n = nm();
   const s = calcSettle();
-  const r = cleanRoom(
-    await askJudge({
-      type: 'room',
-      nameA: n.a,
-      nameB: n.b,
-      sideA: $('#sideA').value,
-      sideB: $('#sideB').value,
-      charges: [...picked],
-      mood,
-      appeal: Boolean(appeal),
-      settlement: `${s.text}, ${rupee(s.amt)}`,
-    })
-  );
+  const rawVerdict = await askJudge({
+    type: 'room',
+    nameA: n.a,
+    nameB: n.b,
+    sideA: $('#sideA').value,
+    sideB: $('#sideB').value,
+    charges: [...picked],
+    mood,
+    appeal: Boolean(appeal),
+    settlement: `${s.text}, ${rupee(s.amt)}`,
+  });
+  const r = rawVerdict ? cleanRoom(rawVerdict) : null;
   clearInterval(iv);
   card.classList.remove('loading');
   btns.forEach((b) => (b.disabled = false));

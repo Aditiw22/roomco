@@ -222,7 +222,7 @@ async function runMess(fresh) {
     { type: 'mess', dish: dishName(), notes },
     imgOK ? messFile : undefined
   );
-  const r = cleanMess(raw);
+  const r = raw ? cleanMess(raw) : null;
   clearInterval(iv);
   card.classList.remove('loading');
   btns.forEach((b) => (b.disabled = false));

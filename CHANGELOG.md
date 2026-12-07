@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+- Guarded verdict cleaning against null judge responses, warned when AUTH_SECRET is unset in production, added auth and frontend hygiene tests and Dependabot.
+
 - Fixed README badges and clone URL, synced .env.example, added CODEOWNERS and a docs hygiene test, removed relaxed lint config.
 
 ### Added

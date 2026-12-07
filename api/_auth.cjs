@@ -27,11 +27,19 @@ function validPasscode(value) {
   );
 }
 
+let warnedFallback = false;
+
 function secretFor(cfg) {
-  return (
-    process.env.AUTH_SECRET ||
-    crypto.createHash('sha256').update(`roomco-auth:${cfg.token}`).digest('hex')
-  );
+  if (process.env.AUTH_SECRET) {
+    return process.env.AUTH_SECRET;
+  }
+  if (!warnedFallback && process.env.VERCEL_ENV === 'production') {
+    warnedFallback = true;
+    process.stderr.write(
+      'AUTH_SECRET is not set: deriving the signing key from the Redis token. Set AUTH_SECRET in Vercel.\n'
+    );
+  }
+  return crypto.createHash('sha256').update(`roomco-auth:${cfg.token}`).digest('hex');
 }
 
 async function hashPasscode(passcode, saltHex = crypto.randomBytes(16).toString('hex')) {
