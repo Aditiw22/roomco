@@ -411,7 +411,130 @@
   }
 
   /**
-   * Case view.
+   * Titled card with one paragraph.
+   * @param {string} t - Heading.
+   * @param {string} text - Body.
+   * @returns {HTMLElement} Card.
+   */
+  function caseBox(t, text) {
+    return h('div', { class: 'fc-card' }, h('h4', {}, t), h('p', {}, text));
+  }
+
+  /**
+   * Card with a textarea form.
+   * @param {string} lbl - Label.
+   * @param {string} btn - Button text.
+   * @param {Function} fn - Called with the trimmed text.
+   * @returns {HTMLElement} Form.
+   */
+  function caseAsk(lbl, btn, fn) {
+    return h(
+      'form',
+      {
+        class: 'fc-card',
+        onsubmit: (e) => {
+          e.preventDefault();
+          const t = e.target.elements.t.value.trim();
+          if (t) {
+            run(() => fn(t));
+          }
+        },
+      },
+      h('label', {}, lbl, h('textarea', { name: 't', required: true, maxlength: 1000, rows: 4 })),
+      h('button', { class: 'fc-btn', type: 'submit' }, btn)
+    );
+  }
+
+  /**
+   * Waiting message.
+   * @param {string} t - Text.
+   * @returns {HTMLElement} Paragraph.
+   */
+  function caseWait(t) {
+    return h('p', { class: 'fc-msg', role: 'status' }, `⏳ ${t} This page updates by itself.`);
+  }
+
+  /**
+   * Back to the case list.
+   * @returns {HTMLElement} Button.
+   */
+  function caseBackButton() {
+    return h(
+      'button',
+      {
+        class: 'fc-link',
+        onclick: () => {
+          S.open = null;
+          S.msg = '';
+          draw();
+        },
+      },
+      '← All cases'
+    );
+  }
+
+  /**
+   * Header and story cards.
+   * @param {Object} c - Case.
+   * @returns {Array} Elements.
+   */
+  function caseStoryParts(c) {
+    const parts = [
+      caseBackButton(),
+      h('h3', {}, c.title),
+      h(
+        'p',
+        { class: 'fc-sub' },
+        `${who(c.plaintiff)} vs ${who(c.defendant)}${c.place ? ` · ${c.place}` : ''}`
+      ),
+      caseBox(`${c.plaintiff.name}'s story`, c.story),
+    ];
+    if (c.defence) {
+      parts.push(caseBox(`${c.defendant.name}'s side`, c.defence));
+    }
+    if (c.question) {
+      parts.push(caseBox(`Judge asks ${c[c.question.to].name}`, c.question.text));
+    }
+    if (c.answer) {
+      parts.push(caseBox('Answer', c.answer));
+    }
+    return parts;
+  }
+
+  /**
+   * Status-dependent action area.
+   * @param {Object} c - Case.
+   * @returns {HTMLElement|null} Element or null.
+   */
+  function caseActionPart(c) {
+    const me = S.me.handle;
+    if (c.status === 'awaiting_defence') {
+      return c.plaintiff.handle === me
+        ? caseWait(`Waiting for ${c.defendant.name} to give their side.`)
+        : caseAsk('Your side of the story', 'Submit my side', (t) =>
+            act('defend', { id: c.id, text: t })
+          );
+    }
+    if (c.status === 'awaiting_answer') {
+      return c[c.question.to].handle === me
+        ? caseAsk('Your answer to the judge', 'Answer the judge', (t) =>
+            act('answer', { id: c.id, text: t })
+          )
+        : caseWait(`Waiting for ${c[c.question.to].name} to answer the judge.`);
+    }
+    if (c.status === 'judging') {
+      return h(
+        'button',
+        { class: 'fc-btn', onclick: () => run(() => act('retry', { id: c.id })) },
+        'Ask the judge again'
+      );
+    }
+    return c.verdict ? verdictCard(c) : null;
+  }
+
+  /**
+   * Single case page.
+   * @returns {HTMLElement} Case view.
    */
   function caseView() {
     const c = cur();
@@ -419,83 +542,10 @@
       S.open = null;
       return casesView();
     }
-    const me = S.me.handle,
-      iAmP = c.plaintiff.handle === me;
-    const box = (t, text) => h('div', { class: 'fc-card' }, h('h4', {}, t), h('p', {}, text));
-    const ask = (lbl, btn, fn) =>
-      h(
-        'form',
-        {
-          class: 'fc-card',
-          onsubmit: (e) => {
-            e.preventDefault();
-            const t = e.target.elements.t.value.trim();
-            if (t) {
-              run(() => fn(t));
-            }
-          },
-        },
-        h('label', {}, lbl, h('textarea', { name: 't', required: true, maxlength: 1000, rows: 4 })),
-        h('button', { class: 'fc-btn', type: 'submit' }, btn)
-      );
-    const wait = (t) =>
-      h('p', { class: 'fc-msg', role: 'status' }, `⏳ ${t} This page updates by itself.`);
-    const parts = [
-      h(
-        'button',
-        {
-          class: 'fc-link',
-          onclick: () => {
-            S.open = null;
-            S.msg = '';
-            draw();
-          },
-        },
-        '← All cases'
-      ),
-      h('h3', {}, c.title),
-      h(
-        'p',
-        { class: 'fc-sub' },
-        `${who(c.plaintiff)} vs ${who(c.defendant)}${c.place ? ` · ${c.place}` : ''}`
-      ),
-      box(`${c.plaintiff.name}'s story`, c.story),
-    ];
-    if (c.defence) {
-      parts.push(box(`${c.defendant.name}'s side`, c.defence));
-    }
-    if (c.question) {
-      parts.push(box(`Judge asks ${c[c.question.to].name}`, c.question.text));
-    }
-    if (c.answer) {
-      parts.push(box('Answer', c.answer));
-    }
-    if (c.status === 'awaiting_defence') {
-      parts.push(
-        iAmP
-          ? wait(`Waiting for ${c.defendant.name} to give their side.`)
-          : ask('Your side of the story', 'Submit my side', (t) =>
-              act('defend', { id: c.id, text: t })
-            )
-      );
-    } else if (c.status === 'awaiting_answer') {
-      parts.push(
-        c[c.question.to].handle === me
-          ? ask('Your answer to the judge', 'Answer the judge', (t) =>
-              act('answer', { id: c.id, text: t })
-            )
-          : wait(`Waiting for ${c[c.question.to].name} to answer the judge.`)
-      );
-    } else if (c.status === 'judging') {
-      parts.push(
-        h(
-          'button',
-          { class: 'fc-btn', onclick: () => run(() => act('retry', { id: c.id })) },
-          'Ask the judge again'
-        )
-      );
-    } else if (c.verdict) {
-      parts.push(verdictCard(c));
+    const parts = caseStoryParts(c);
+    const action = caseActionPart(c);
+    if (action) {
+      parts.push(action);
     }
     return h('div', {}, parts);
   }

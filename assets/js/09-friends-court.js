@@ -554,8 +554,12 @@
 
   /* ----- friends ----- */
 
-  function renderFriends() {
-    const addForm = el(
+  /**
+   * Form to send a friend request.
+   * @returns {HTMLElement} Form.
+   */
+  function friendAddForm() {
+    return el(
       'form',
       {
         class: 'fc-form fc-inline',
@@ -583,124 +587,156 @@
       ),
       el('button', { type: 'submit', class: 'fc-btn fc-primary' }, 'Send request')
     );
+  }
 
-    const person = (name, actions) =>
-      el(
-        'li',
-        { class: 'fc-row' },
-        el('span', { class: 'fc-name' }, `@${name}`),
-        el('span', { class: 'fc-actions' }, actions)
-      );
-    const act = (label, action, payload, message, cls) =>
-      el(
-        'button',
-        {
-          type: 'button',
-          class: `fc-btn ${cls || 'fc-ghost'}`,
-          'aria-label': label.label,
-          onclick: () =>
-            run(async () => {
-              await api(action, payload);
-              await refresh();
-            }, message),
+  /**
+   * One row in a people list.
+   * @param {string} name - Username.
+   * @param {*} actions - Action element(s).
+   * @returns {HTMLElement} List item.
+   */
+  function friendPerson(name, actions) {
+    return el(
+      'li',
+      { class: 'fc-row' },
+      el('span', { class: 'fc-name' }, `@${name}`),
+      el('span', { class: 'fc-actions' }, actions)
+    );
+  }
+
+  /**
+   * Button that calls the API and refreshes.
+   * @param {{text: string, label: string}} label - Visible text and aria-label.
+   * @param {string} action - API action.
+   * @param {Object} payload - API payload.
+   * @param {string} message - Status message.
+   * @param {string} [cls] - Extra button class.
+   * @returns {HTMLElement} Button.
+   */
+  function friendAction(label, action, payload, message, cls) {
+    return el(
+      'button',
+      {
+        type: 'button',
+        class: `fc-btn ${cls || 'fc-ghost'}`,
+        'aria-label': label.label,
+        onclick: () =>
+          run(async () => {
+            await api(action, payload);
+            await refresh();
+          }, message),
+      },
+      label.text
+    );
+  }
+
+  /**
+   * Button that opens the case form against a friend.
+   * @param {string} n - Username.
+   * @returns {HTMLElement} Button.
+   */
+  function friendFileCaseButton(n) {
+    return el(
+      'button',
+      {
+        type: 'button',
+        class: 'fc-btn fc-primary',
+        'aria-label': `File a case against ${n}`,
+        onclick: () => {
+          drafts.against = n;
+          tab = 'file';
+          render();
+          const t = dialog.querySelector('#fc-title-input');
+          if (t) {
+            t.focus();
+          }
         },
-        label.text
-      );
+      },
+      'File case'
+    );
+  }
 
-    const incoming = data.incoming.length
-      ? el(
-          'section',
-          {},
-          el('h3', {}, 'Requests for you'),
-          el(
-            'ul',
-            { class: 'fc-list' },
-            data.incoming.map((n) =>
-              person(n, [
-                act(
-                  { text: 'Accept', label: `Accept request from ${n}` },
-                  'friend_accept',
-                  { from: n },
-                  `You are now friends with @${n}.`,
-                  'fc-primary'
-                ),
-                act(
-                  { text: 'Decline', label: `Decline request from ${n}` },
-                  'friend_decline',
-                  { from: n },
-                  'Request declined.'
-                ),
-              ])
-            )
-          )
-        )
-      : null;
-    const outgoing = data.outgoing.length
-      ? el(
-          'section',
-          {},
-          el('h3', {}, 'Waiting for them to accept'),
-          el(
-            'ul',
-            { class: 'fc-list' },
-            data.outgoing.map((n) =>
-              person(
-                n,
-                act(
-                  { text: 'Cancel', label: `Cancel request to ${n}` },
-                  'friend_cancel',
-                  { to: n },
-                  'Request cancelled.'
-                )
-              )
-            )
-          )
-        )
-      : null;
-    const friends = el(
+  /**
+   * Titled list section, or null when empty.
+   * @param {string} heading - Section heading.
+   * @param {string[]} names - Usernames.
+   * @param {Function} rowActions - Maps a username to its action element(s).
+   * @returns {HTMLElement|null} Section or null.
+   */
+  function friendListSection(heading, names, rowActions) {
+    if (!names.length) {
+      return null;
+    }
+    return el(
       'section',
       {},
-      el('h3', {}, 'Your friends'),
-      data.friends.length
-        ? el(
-            'ul',
-            { class: 'fc-list' },
-            data.friends.map((n) =>
-              person(n, [
-                el(
-                  'button',
-                  {
-                    type: 'button',
-                    class: 'fc-btn fc-primary',
-                    'aria-label': `File a case against ${n}`,
-                    onclick: () => {
-                      drafts.against = n;
-                      tab = 'file';
-                      render();
-                      const t = dialog.querySelector('#fc-title-input');
-                      if (t) {
-                        t.focus();
-                      }
-                    },
-                  },
-                  'File case'
-                ),
-                act(
-                  { text: 'Remove', label: `Remove ${n} from friends` },
-                  'friend_remove',
-                  { user: n },
-                  `Removed @${n}.`
-                ),
-              ])
-            )
-          )
-        : el(
-            'p',
-            { class: 'fc-note' },
-            'No friends yet. Ask a friend for their username and send them a request.'
-          )
+      el('h3', {}, heading),
+      el(
+        'ul',
+        { class: 'fc-list' },
+        names.map((n) => friendPerson(n, rowActions(n)))
+      )
     );
-    return el('div', {}, addForm, incoming, outgoing, friends);
+  }
+
+  /**
+   * Current friends section.
+   * @returns {HTMLElement} Section.
+   */
+  function friendsSection() {
+    const body = data.friends.length
+      ? el(
+          'ul',
+          { class: 'fc-list' },
+          data.friends.map((n) =>
+            friendPerson(n, [
+              friendFileCaseButton(n),
+              friendAction(
+                { text: 'Remove', label: `Remove ${n} from friends` },
+                'friend_remove',
+                { user: n },
+                `Removed @${n}.`
+              ),
+            ])
+          )
+        )
+      : el(
+          'p',
+          { class: 'fc-note' },
+          'No friends yet. Ask a friend for their username and send them a request.'
+        );
+    return el('section', {}, el('h3', {}, 'Your friends'), body);
+  }
+
+  /**
+   * Friends tab.
+   * @returns {HTMLElement} Tab content.
+   */
+  function renderFriends() {
+    const incoming = friendListSection('Requests for you', data.incoming, (n) => [
+      friendAction(
+        { text: 'Accept', label: `Accept request from ${n}` },
+        'friend_accept',
+        { from: n },
+        `You are now friends with @${n}.`,
+        'fc-primary'
+      ),
+      friendAction(
+        { text: 'Decline', label: `Decline request from ${n}` },
+        'friend_decline',
+        { from: n },
+        'Request declined.'
+      ),
+    ]);
+    const outgoing = friendListSection('Waiting for them to accept', data.outgoing, (n) =>
+      friendAction(
+        { text: 'Cancel', label: `Cancel request to ${n}` },
+        'friend_cancel',
+        { to: n },
+        'Request cancelled.'
+      )
+    );
+    return el('div', {}, friendAddForm(), incoming, outgoing, friendsSection());
   }
 
   /* ----- filing ----- */

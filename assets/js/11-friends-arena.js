@@ -427,13 +427,12 @@
     );
 
   /**
-   * View case.
-   * @param {*} c - C.
+   * Back button, title and the stories of both sides.
+   * @param {Object} c - Case.
+   * @returns {Array} Elements.
    */
-  function viewCase(c) {
-    const me = c.role,
-      out = [];
-    out.push(
+  function caseHeaderView(c) {
+    const out = [
       h('button', {
         class: 'fa-link',
         type: 'button',
@@ -445,8 +444,8 @@
       }),
       h('h3', { text: c.title }),
       h('p', { class: 'fa-sub', text: `${c.category} · @${c.plaintiff} vs @${c.defendant}` }),
-      side(`📣 @${c.plaintiff} (plaintiff)`, c.story, c.want ? `Wants: ${c.want}` : '')
-    );
+      side(`📣 @${c.plaintiff} (plaintiff)`, c.story, c.want ? `Wants: ${c.want}` : ''),
+    ];
     if (c.defStory) {
       out.push(
         side(
@@ -456,225 +455,308 @@
         )
       );
     }
+    return out;
+  }
 
-    if (c.status === 'awaiting_defense') {
-      if (me === 'd') {
-        const st = h('textarea', {
-          maxlength: 1200,
-          rows: 5,
-          placeholder: 'Your side of the story…',
-        });
-        const ct = h('textarea', {
-          maxlength: 300,
-          rows: 2,
-          placeholder: 'Optional: what do you want from the judge?',
-        });
-        out.push(
-          h(
-            'form',
-            {
-              class: 'fa-form',
-              onsubmit: (e) => {
-                e.preventDefault();
-                act(
-                  'case_defend',
-                  { id: c.id, story: st.value, counter: ct.value },
-                  '⚖️ The judge is preparing questions…'
-                );
-              },
+  /**
+   * Form where the defendant submits their side.
+   * @param {Object} c - Case.
+   * @returns {HTMLElement} Form.
+   */
+  function caseDefenseForm(c) {
+    const st = h('textarea', {
+      maxlength: 1200,
+      rows: 5,
+      placeholder: 'Your side of the story…',
+    });
+    const ct = h('textarea', {
+      maxlength: 300,
+      rows: 2,
+      placeholder: 'Optional: what do you want from the judge?',
+    });
+    return h(
+      'form',
+      {
+        class: 'fa-form',
+        onsubmit: (e) => {
+          e.preventDefault();
+          act(
+            'case_defend',
+            { id: c.id, story: st.value, counter: ct.value },
+            '⚖️ The judge is preparing questions…'
+          );
+        },
+      },
+      field('Your defense', st),
+      field('Your counter-ask (optional)', ct),
+      h('button', { class: 'fa-btn', type: 'submit', text: 'Submit defense' })
+    );
+  }
+
+  /**
+   * Content while the case waits for the defense.
+   * @param {Object} c - Case.
+   * @returns {Array} Elements.
+   */
+  function caseAwaitingDefense(c) {
+    if (c.role === 'd') {
+      return [caseDefenseForm(c)];
+    }
+    return [
+      h('p', { class: 'fa-sub', text: `⏳ Waiting for @${c.defendant} to share their side.` }),
+      btn(
+        'Withdraw case',
+        () => confirm('Withdraw this case?') && act('case_withdraw', { id: c.id }),
+        'fa-alt'
+      ),
+    ];
+  }
+
+  /**
+   * Status line under a cross-examination question.
+   * @param {Object} c - Case.
+   * @param {string} r - Role, p or d.
+   * @returns {string} Text.
+   */
+  function caseAnswerStatus(c, r) {
+    if (r === c.role) {
+      return `Your answer: ${c.answers[r] || ''}`;
+    }
+    return c.answered[r] ? '✅ Answered' : '⏳ Waiting for the answer';
+  }
+
+  /**
+   * One cross-examination question with an answer form or status.
+   * @param {Object} c - Case.
+   * @param {string} r - Role, p or d.
+   * @returns {HTMLElement} Block.
+   */
+  function caseQuestionBlock(c, r) {
+    const who = r === 'p' ? c.plaintiff : c.defendant;
+    const q = r === 'p' ? c.qs.pq : c.qs.dq;
+    const blk = h(
+      'div',
+      { class: 'fa-side' },
+      h('strong', { text: `Question for @${who}` }),
+      h('p', { text: q })
+    );
+    if (r === c.role && !c.answered[r]) {
+      const a = h('textarea', { maxlength: 500, rows: 3, placeholder: 'Your answer…' });
+      blk.append(
+        h(
+          'form',
+          {
+            class: 'fa-form',
+            onsubmit: (e) => {
+              e.preventDefault();
+              act('case_answer', { id: c.id, answer: a.value }, 'Sending answer…');
             },
-            field('Your defense', st),
-            field('Your counter-ask (optional)', ct),
-            h('button', { class: 'fa-btn', type: 'submit', text: 'Submit defense' })
-          )
-        );
-      } else {
-        out.push(
-          h('p', { class: 'fa-sub', text: `⏳ Waiting for @${c.defendant} to share their side.` }),
-          btn(
-            'Withdraw case',
-            () => confirm('Withdraw this case?') && act('case_withdraw', { id: c.id }),
-            'fa-alt'
-          )
-        );
-      }
+          },
+          field('Your answer', a),
+          h('button', { class: 'fa-btn', type: 'submit', text: 'Answer' })
+        )
+      );
+    } else {
+      blk.append(h('small', { text: caseAnswerStatus(c, r) }));
     }
+    return blk;
+  }
 
+  /**
+   * Cross-examination stage.
+   * @param {Object} c - Case.
+   * @returns {Array} Elements.
+   */
+  function caseCrossExam(c) {
+    return [
+      h(
+        'div',
+        { class: 'fa-judge' },
+        h('strong', { text: '👨‍⚖️ Judge' }),
+        h('p', { text: c.qs.opening || 'Order, order! Cross-examination begins.' })
+      ),
+      caseQuestionBlock(c, 'p'),
+      caseQuestionBlock(c, 'd'),
+      btn(
+        'Judge now (skip waiting)',
+        () => act('case_judge', { id: c.id }, '⚖️ The judge is thinking…'),
+        'fa-alt'
+      ),
+    ];
+  }
+
+  /**
+   * Blame split bar.
+   * @param {Object} c - Case.
+   * @param {Object} v - Verdict.
+   * @returns {HTMLElement} Bar.
+   */
+  function caseBlameBar(c, v) {
+    const bar = h('div', {
+      class: 'fa-bar',
+      role: 'img',
+      'aria-label': `Blame: @${c.plaintiff} ${v.pBlame} percent, @${c.defendant} ${v.dBlame} percent`,
+    });
+    const pa = h('span', { class: 'fa-a' }),
+      pb = h('span', { class: 'fa-b' });
+    pa.style.width = `${v.pBlame}%`;
+    pb.style.width = `${v.dBlame}%`;
+    bar.append(pa, pb);
+    return bar;
+  }
+
+  /**
+   * Copy the verdict text to the clipboard (prompt fallback).
+   * @param {Object} c - Case.
+   * @param {Object} v - Verdict.
+   */
+  function caseShareVerdict(c, v) {
+    const t = `⚖️ Friends Court: ${v.title}\n@${c.plaintiff} ${v.pBlame}% vs @${c.defendant} ${v.dBlame}%\n${v.ruling}${c.saza ? `\nSaza: ${c.saza.task}` : ''}`;
+    (navigator.clipboard
+      ? navigator.clipboard.writeText(t)
+      : Promise.reject(new Error('no clipboard'))
+    )
+      .then(() => {
+        S.msg = '📋 Verdict copied. Paste it in your group chat!';
+        paintMsg();
+      })
+      .catch(() => prompt('Copy this verdict:', t));
+  }
+
+  /**
+   * Verdict card.
+   * @param {Object} c - Case.
+   * @param {Object} v - Verdict.
+   * @returns {HTMLElement} Card.
+   */
+  function caseVerdictCard(c, v) {
+    return h(
+      'div',
+      { class: 'fa-verdict' },
+      h('h4', { text: `🔨 ${v.title}` }),
+      h('p', { text: v.summary }),
+      v.refused
+        ? null
+        : [
+            caseBlameBar(c, v),
+            h('p', {
+              class: 'fa-sub',
+              text: `@${c.plaintiff} ${v.pBlame}% · @${c.defendant} ${v.dBlame}% · 🔥 drama ${v.drama}/10`,
+            }),
+          ],
+      v.points.length
+        ? h(
+            'ul',
+            {},
+            v.points.map((p) => h('li', { text: p }))
+          )
+        : null,
+      v.ruling ? h('p', {}, h('strong', { text: 'Ruling: ' }), v.ruling) : null,
+      v.roast ? h('p', { class: 'fa-roast', text: `🔥 ${v.roast}` }) : null,
+      v.advice ? h('p', {}, h('strong', { text: 'Judge advises: ' }), v.advice) : null,
+      v.offline ? h('small', { text: 'Fallback verdict: the AI judge was unavailable.' }) : null
+    );
+  }
+
+  /**
+   * Punishment (saza) block.
+   * @param {Object} c - Case.
+   * @returns {HTMLElement} Block.
+   */
+  function caseSazaBlock(c) {
+    const s = c.saza,
+      me = c.role;
+    const mine =
+      s.for === 'both' ||
+      (s.for === 'plaintiff' && me === 'p') ||
+      (s.for === 'defendant' && me === 'd');
+    const done = s.for === 'both' ? s.doneBy.length === 2 : s.doneBy.length > 0;
+    const target =
+      s.for === 'both' ? 'both of you' : `@${s.for === 'plaintiff' ? c.plaintiff : c.defendant}`;
+    const status = done
+      ? '✅ Completed'
+      : `Due ${new Date(s.due).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}`;
+    return h(
+      'div',
+      { class: 'fa-saza' },
+      h('strong', { text: `⛓️ Saza for ${target}` }),
+      h('p', { text: s.task }),
+      h('small', { text: status }),
+      mine && !s.doneBy.includes(me)
+        ? btn('Mark my saza done', () => act('case_saza_done', { id: c.id }))
+        : null
+    );
+  }
+
+  /**
+   * One-time appeal form.
+   * @param {Object} c - Case.
+   * @returns {HTMLElement} Details element.
+   */
+  function caseAppealBlock(c) {
+    const rs = h('textarea', {
+      maxlength: 600,
+      rows: 3,
+      placeholder: 'Why should the judge reconsider?',
+    });
+    return h(
+      'details',
+      { class: 'fa-appeal' },
+      h('summary', { text: 'Appeal (one time only)' }),
+      h(
+        'form',
+        {
+          class: 'fa-form',
+          onsubmit: (e) => {
+            e.preventDefault();
+            act(
+              'case_appeal',
+              { id: c.id, reason: rs.value },
+              '⚖️ The judge is reviewing your appeal…'
+            );
+          },
+        },
+        field('Your appeal', rs),
+        h('button', { class: 'fa-btn', type: 'submit', text: 'File appeal' })
+      )
+    );
+  }
+
+  /**
+   * Everything shown once a verdict exists.
+   * @param {Object} c - Case.
+   * @returns {Array} Elements.
+   */
+  function caseJudgedView(c) {
+    const v = c.verdict;
+    const out = [caseVerdictCard(c, v)];
+    if (c.saza) {
+      out.push(caseSazaBlock(c));
+    }
+    out.push(btn('📋 Copy verdict to share', () => caseShareVerdict(c, v), 'fa-alt'));
+    if (!c.appeal && !v.refused) {
+      out.push(caseAppealBlock(c));
+    } else if (c.appeal) {
+      out.push(h('p', { class: 'fa-sub', text: `🔁 The appeal by @${c.appeal.by} was heard.` }));
+    }
+    return out;
+  }
+
+  /**
+   * Single case page.
+   * @param {Object} c - Case.
+   * @returns {HTMLElement} Case view.
+   */
+  function viewCase(c) {
+    const out = caseHeaderView(c);
+    if (c.status === 'awaiting_defense') {
+      out.push(...caseAwaitingDefense(c));
+    }
     if (c.status === 'cross_exam') {
-      out.push(
-        h(
-          'div',
-          { class: 'fa-judge' },
-          h('strong', { text: '👨‍⚖️ Judge' }),
-          h('p', { text: c.qs.opening || 'Order, order! Cross-examination begins.' })
-        )
-      );
-      for (const r of ['p', 'd']) {
-        const who = r === 'p' ? c.plaintiff : c.defendant,
-          q = r === 'p' ? c.qs.pq : c.qs.dq;
-        const blk = h(
-          'div',
-          { class: 'fa-side' },
-          h('strong', { text: `Question for @${who}` }),
-          h('p', { text: q })
-        );
-        if (r === me && !c.answered[r]) {
-          const a = h('textarea', { maxlength: 500, rows: 3, placeholder: 'Your answer…' });
-          blk.append(
-            h(
-              'form',
-              {
-                class: 'fa-form',
-                onsubmit: (e) => {
-                  e.preventDefault();
-                  act('case_answer', { id: c.id, answer: a.value }, 'Sending answer…');
-                },
-              },
-              field('Your answer', a),
-              h('button', { class: 'fa-btn', type: 'submit', text: 'Answer' })
-            )
-          );
-        } else {
-          blk.append(
-            h('small', {
-              text:
-                r === me
-                  ? `Your answer: ${c.answers[r] || ''}`
-                  : c.answered[r]
-                    ? '✅ Answered'
-                    : '⏳ Waiting for the answer',
-            })
-          );
-        }
-        out.push(blk);
-      }
-      out.push(
-        btn(
-          'Judge now (skip waiting)',
-          () => act('case_judge', { id: c.id }, '⚖️ The judge is thinking…'),
-          'fa-alt'
-        )
-      );
+      out.push(...caseCrossExam(c));
     }
-
     if (c.status === 'judged' && c.verdict) {
-      const v = c.verdict;
-      const bar = h('div', {
-        class: 'fa-bar',
-        role: 'img',
-        'aria-label': `Blame: @${c.plaintiff} ${v.pBlame} percent, @${c.defendant} ${v.dBlame} percent`,
-      });
-      const pa = h('span', { class: 'fa-a' }),
-        pb = h('span', { class: 'fa-b' });
-      pa.style.width = `${v.pBlame}%`;
-      pb.style.width = `${v.dBlame}%`;
-      bar.append(pa, pb);
-      const share = () => {
-        const t = `⚖️ Friends Court: ${v.title}\n@${c.plaintiff} ${v.pBlame}% vs @${c.defendant} ${v.dBlame}%\n${v.ruling}${c.saza ? `\nSaza: ${c.saza.task}` : ''}`;
-        (navigator.clipboard
-          ? navigator.clipboard.writeText(t)
-          : Promise.reject(new Error('no clipboard'))
-        )
-          .then(() => {
-            S.msg = '📋 Verdict copied. Paste it in your group chat!';
-            paintMsg();
-          })
-          .catch(() => prompt('Copy this verdict:', t));
-      };
-      out.push(
-        h(
-          'div',
-          { class: 'fa-verdict' },
-          h('h4', { text: `🔨 ${v.title}` }),
-          h('p', { text: v.summary }),
-          v.refused
-            ? null
-            : [
-                bar,
-                h('p', {
-                  class: 'fa-sub',
-                  text: `@${c.plaintiff} ${v.pBlame}% · @${c.defendant} ${v.dBlame}% · 🔥 drama ${v.drama}/10`,
-                }),
-              ],
-          v.points.length
-            ? h(
-                'ul',
-                {},
-                v.points.map((p) => h('li', { text: p }))
-              )
-            : null,
-          v.ruling ? h('p', {}, h('strong', { text: 'Ruling: ' }), v.ruling) : null,
-          v.roast ? h('p', { class: 'fa-roast', text: `🔥 ${v.roast}` }) : null,
-          v.advice ? h('p', {}, h('strong', { text: 'Judge advises: ' }), v.advice) : null,
-          v.offline ? h('small', { text: 'Fallback verdict: the AI judge was unavailable.' }) : null
-        )
-      );
-      if (c.saza) {
-        const s = c.saza,
-          mine =
-            s.for === 'both' ||
-            (s.for === 'plaintiff' && me === 'p') ||
-            (s.for === 'defendant' && me === 'd');
-        const done = s.for === 'both' ? s.doneBy.length === 2 : s.doneBy.length > 0;
-        out.push(
-          h(
-            'div',
-            { class: 'fa-saza' },
-            h('strong', {
-              text: `⛓️ Saza for ${
-                s.for === 'both'
-                  ? 'both of you'
-                  : `@${s.for === 'plaintiff' ? c.plaintiff : c.defendant}`
-              }`,
-            }),
-            h('p', { text: s.task }),
-            h('small', {
-              text: done
-                ? '✅ Completed'
-                : `Due ${new Date(s.due).toLocaleString([], {
-                    dateStyle: 'medium',
-                    timeStyle: 'short',
-                  })}`,
-            }),
-            mine && !s.doneBy.includes(me)
-              ? btn('Mark my saza done', () => act('case_saza_done', { id: c.id }))
-              : null
-          )
-        );
-      }
-      out.push(btn('📋 Copy verdict to share', share, 'fa-alt'));
-      if (!c.appeal && !v.refused) {
-        const rs = h('textarea', {
-          maxlength: 600,
-          rows: 3,
-          placeholder: 'Why should the judge reconsider?',
-        });
-        out.push(
-          h(
-            'details',
-            { class: 'fa-appeal' },
-            h('summary', { text: 'Appeal (one time only)' }),
-            h(
-              'form',
-              {
-                class: 'fa-form',
-                onsubmit: (e) => {
-                  e.preventDefault();
-                  act(
-                    'case_appeal',
-                    { id: c.id, reason: rs.value },
-                    '⚖️ The judge is reviewing your appeal…'
-                  );
-                },
-              },
-              field('Your appeal', rs),
-              h('button', { class: 'fa-btn', type: 'submit', text: 'File appeal' })
-            )
-          )
-        );
-      } else if (c.appeal) {
-        out.push(h('p', { class: 'fa-sub', text: `🔁 The appeal by @${c.appeal.by} was heard.` }));
-      }
+      out.push(...caseJudgedView(c));
     }
     return h('div', { class: 'fa-case' }, out);
   }
