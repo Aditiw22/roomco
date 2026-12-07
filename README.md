@@ -123,6 +123,7 @@ Privacy: usernames, friend links and case text are stored in your Upstash databa
 Friends Court runs only on `/api/social`. The legacy `/api/fcourt` endpoint is retired (410) and covered by tests. See `docs/API.md`.
 
 <!-- quality-matrix -->
+
 ## Quality, security and accessibility
 
 - **Security:** strict CSP, HSTS, X-Frame-Options, nosniff and Referrer-Policy set in `vercel.json`; API keys live only in environment variables (`.env.example` provided, `.env` git-ignored); a test fails the build if a key is committed.

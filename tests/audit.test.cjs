@@ -9,7 +9,8 @@ function walk(dir, out) {
   for (const name of fs.readdirSync(dir)) {
     if (SKIP.has(name)) continue;
     const full = path.join(dir, name);
-    if (fs.statSync(full).isDirectory()) walk(full, out); else out.push(full);
+    if (fs.statSync(full).isDirectory()) walk(full, out);
+    else out.push(full);
   }
   return out;
 }
@@ -27,7 +28,13 @@ test('vercel.json defines security headers', () => {
   const cfg = JSON.parse(read('vercel.json'));
   const keys = [];
   for (const h of cfg.headers || []) for (const x of h.headers) keys.push(x.key.toLowerCase());
-  for (const k of ['content-security-policy', 'x-content-type-options', 'x-frame-options', 'referrer-policy', 'strict-transport-security']) {
+  for (const k of [
+    'content-security-policy',
+    'x-content-type-options',
+    'x-frame-options',
+    'referrer-policy',
+    'strict-transport-security',
+  ]) {
     assert.ok(keys.includes(k), 'missing header ' + k);
   }
 });
@@ -37,7 +44,8 @@ test('no API keys or tokens are committed', () => {
   for (const file of walk(root, [])) {
     if (/\.(png|jpe?g|gif|webp|ico|pdf|zip)$/i.test(file)) continue;
     const text = fs.readFileSync(file, 'utf8');
-    for (const p of patterns) assert.ok(!p.test(text), 'possible secret in ' + path.relative(root, file));
+    for (const p of patterns)
+      assert.ok(!p.test(text), 'possible secret in ' + path.relative(root, file));
   }
 });
 
@@ -50,6 +58,9 @@ test('API handlers do not log environment variables', () => {
   const dir = path.join(root, 'api');
   if (!fs.existsSync(dir)) return;
   for (const file of walk(dir, [])) {
-    assert.ok(!/console\.\w+\([^)]*process\.env/.test(fs.readFileSync(file, 'utf8')), 'env logged in ' + path.relative(root, file));
+    assert.ok(
+      !/console\.\w+\([^)]*process\.env/.test(fs.readFileSync(file, 'utf8')),
+      'env logged in ' + path.relative(root, file)
+    );
   }
 });
