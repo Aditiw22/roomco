@@ -1,8 +1,12 @@
 /**
  * RoomCo - XP, streaks and achievements
  *
- * Classic script: shares the global scope, loaded in order by index.html.
+ * ES module. Shared helpers are imported explicitly; the only global is the RC progress bus (window.RC).
  */
+
+import { $, store } from './01-core.js';
+import { confetti, sfx, toast } from './03-sound-toast-confetti.js';
+import { nm } from './06-room-court.js';
 
 /* ---------- RoomCo game layer: XP, streaks, challenges, achievements, history, sazas, wheel, shared leaderboard ---------- */
 const RC = (window.RC = {});
@@ -11,13 +15,13 @@ function dstr(off = 0) {
   d.setDate(d.getDate() + off);
   return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
 }
-function weekKey() {
+export function weekKey() {
   const d = new Date();
   d.setHours(0, 0, 0, 0);
   d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
   return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
 }
-const G = {
+export const G = {
   xp: 0,
   weekXp: 0,
   weekKey: '',
@@ -47,8 +51,8 @@ ensureWeek();
 if (G.streak && G.lastPeace !== dstr() && G.lastPeace !== dstr(-1)) {
   G.streak = 0;
 }
-const save = () => store.set('game', G);
-const lvl = (xp) => Math.floor(Math.sqrt(xp / 50)) + 1;
+export const save = () => store.set('game', G);
+export const lvl = (xp) => Math.floor(Math.sqrt(xp / 50)) + 1;
 const TITLES = [
   'Fresher 🐣',
   'Wing Ka Bachcha',
@@ -59,7 +63,7 @@ const TITLES = [
   'Campus Legend 👑',
 ];
 const title = (l) => TITLES[Math.min(l - 1, TITLES.length - 1)];
-const ACH = [
+export const ACH = [
   ['first', '🩸', 'First Blood', 'Pehla case file kiya', () => (G.c.cases || 0) >= 1],
   ['critic', '🍽️', 'Mess Critic', '3 mess meals roast kiye', () => (G.c.mess || 0) >= 3],
   ['judge', '⚖️', 'Room Judge', '3 room cases nipte', () => (G.c.room || 0) >= 3],
@@ -73,7 +77,7 @@ const ACH = [
   ['gavel', '🔨', 'Gavel Addict', '25 baar gavel thoka', () => (G.c.gavel || 0) >= 25],
   ['don', '👑', 'Hostel Ka Don', 'Level 5 pahunche', () => lvl(G.xp) >= 5],
 ];
-const CH = [
+export const CH = [
   ['cases', 'File karo 3 cases', 3, 40],
   ['mess', 'Roast karo 2 mess meals', 2, 30],
   ['tasks', 'Poori karo 3 sazas', 3, 50],
@@ -117,13 +121,13 @@ RC.award = (xp, why) => {
   }
   checkAch();
   RC.paint();
-  pushRoom();
+  RC.pushRoom();
 };
 RC.paint = () => {
   const l = lvl(G.xp),
     lo = 50 * (l - 1) ** 2,
     hi = 50 * l ** 2,
-    rk = myRank();
+    rk = RC.myRank();
   $('#stLevel').textContent = l;
   $('#stTitle').textContent = title(l);
   $('#stXp').textContent = G.xp.toLocaleString('en-IN');

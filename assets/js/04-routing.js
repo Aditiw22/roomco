@@ -1,13 +1,15 @@
 /**
  * RoomCo - Routing
  *
- * Part of the browser app. Scripts in this folder load in numeric order (see index.html)
- * and share one global scope, so later files can use functions declared in earlier ones.
+ * ES module. Shared helpers are imported explicitly; the only global is the RC progress bus (window.RC).
  */
+
+import { $, $$, reduced, store } from './01-core.js';
+import { confetti, sfx, toast } from './03-sound-toast-confetti.js';
 
 /* ---------- routing ---------- */
 const views = ['home', 'mess', 'room', 'wheel', 'ranks', 'me'];
-function route() {
+export function route() {
   let h = (location.hash || '#home').slice(1);
   if (h === 'docket') {
     h = 'ranks';
@@ -293,7 +295,7 @@ const docket = store.get('docket', null) || seed.slice();
 function saveDocket() {
   store.set('docket', docket);
 }
-function addDocket(item) {
+export function addDocket(item) {
   docket.unshift({
     id: `c${Date.now()}`,
     date: new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }),
@@ -314,7 +316,7 @@ $$('#filters .chip').forEach((b) =>
     sfx('pop');
   })
 );
-function el(tag, cls, txt) {
+export function el(tag, cls, txt) {
   const e = document.createElement(tag);
   if (cls) {
     e.className = cls;

@@ -38,7 +38,7 @@ Vanilla HTML, CSS and JavaScript (no build step), Vercel serverless functions, G
 index.html              markup only
 assets/css/             app styles
 e2e/                    browser tests (Playwright)
-assets/js/NN-*.js       app logic, one file per feature, loaded in numeric order
+assets/js/NN-*.js       app logic as ES modules, one file per feature, explicit imports
 assets/js/a11y.js       runtime accessibility enhancements
 api/judge.js            Gemini proxy (POST verdicts, GET availability)
 api/_prompts.cjs        server-side judge prompts

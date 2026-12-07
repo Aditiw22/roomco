@@ -1,9 +1,13 @@
 /**
  * RoomCo - Mess court
  *
- * Part of the browser app. Scripts in this folder load in numeric order (see index.html)
- * and share one global scope, so later files can use functions declared in earlier ones.
+ * ES module. Shared helpers are imported explicitly; the only global is the RC progress bus (window.RC).
  */
+
+import { $, $$, pick, reduced } from './01-core.js';
+import { aiOn, askJudge, hasImageSupport } from './02-ai-judge.js';
+import { confetti, copyText, sfx, toast } from './03-sound-toast-confetti.js';
+import { addDocket, el } from './04-routing.js';
 
 /* ---------- MESS COURT ---------- */
 const dishes = [
@@ -173,7 +177,7 @@ function countUp(node, to) {
     }
   })(t0);
 }
-function stampIt(node, text, cls) {
+export function stampIt(node, text, cls) {
   node.className = `stamp ${cls}`;
   node.textContent = text;
   void node.offsetWidth;

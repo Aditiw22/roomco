@@ -1,9 +1,14 @@
 /**
  * RoomCo - Room court
  *
- * Part of the browser app. Scripts in this folder load in numeric order (see index.html)
- * and share one global scope, so later files can use functions declared in earlier ones.
+ * ES module. Shared helpers are imported explicitly; the only global is the RC progress bus (window.RC).
  */
+
+import { $, $$, pick, reduced, rupee } from './01-core.js';
+import { askJudge } from './02-ai-judge.js';
+import { confetti, copyText, sfx } from './03-sound-toast-confetti.js';
+import { addDocket, el } from './04-routing.js';
+import { stampIt } from './05-mess-court.js';
 
 /* ---------- ROOM COURT ---------- */
 const crimes = [
@@ -40,11 +45,11 @@ $$('#moodSeg button').forEach((b) =>
     sfx('pop');
   })
 );
-const nm = () => ({
+export const nm = () => ({
   a: $('#nameA').value.trim() || 'Roomie A',
   b: $('#nameB').value.trim() || 'Roomie B',
 });
-function syncNames() {
+export function syncNames() {
   const n = nm();
   $('#labA').textContent = n.a;
   $('#labB').textContent = n.b;
@@ -200,10 +205,8 @@ function cleanRoom(r) {
     meme: String(r.meme || ''),
   };
 }
-let lastRoom = null;
 function renderRoom(r, isAI, appeal) {
   const n = nm();
-  lastRoom = r;
   $('#rvEx').textContent = appeal ? 'High Court' : isAI ? 'AI verdict' : 'Offline verdict';
   $('#rvCase').textContent = `${n.a} vs ${n.b} · Verdict`;
   $('#rvHead').textContent = r.headline;

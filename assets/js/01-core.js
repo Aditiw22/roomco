@@ -1,13 +1,12 @@
 /**
  * RoomCo - Core
  *
- * Part of the browser app. Scripts in this folder load in numeric order (see index.html)
- * and share one global scope, so later files can use functions declared in earlier ones.
+ * ES module. Shared helpers are imported explicitly; the only global is the RC progress bus (window.RC).
  */
 
 const $ = (s, r = document) => r.querySelector(s),
   $$ = (s, r = document) => [...r.querySelectorAll(s)];
-const store = {
+export const store = {
   get(k, d) {
     try {
       const v = localStorage.getItem(`hc_${k}`);
@@ -22,6 +21,8 @@ const store = {
     } catch (e) {}
   },
 };
-const pick = (a) => a[Math.floor(Math.random() * a.length)];
-const rupee = (n) => `₹${Math.round(n).toLocaleString('en-IN')}`;
-const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+export const pick = (a) => a[Math.floor(Math.random() * a.length)];
+export const rupee = (n) => `₹${Math.round(n).toLocaleString('en-IN')}`;
+export const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+export { $, $$ };

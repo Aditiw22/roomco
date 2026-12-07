@@ -19,7 +19,7 @@ flowchart LR
 
 ## Design decisions
 
-- **No build step.** Browser scripts are classic scripts loaded in numeric order and share one global scope.
+- **No build step.** Browser code is native ES modules (`<script type="module">`), so each file imports what it uses. The only global is the `RC` progress bus on `window`.
 - **Server-side key and prompts.** The browser sends case facts only. The key and the prompt stay on the server.
 - **Input guards.** Payload size caps, per-instance rate limits and text sanitizing apply before anything reaches the model.
 - **Room ownership.** The first device to save a room owns it. Only a hash of its key is stored.

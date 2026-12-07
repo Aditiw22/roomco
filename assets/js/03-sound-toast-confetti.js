@@ -1,9 +1,10 @@
 /**
  * RoomCo - Sound toast confetti
  *
- * Part of the browser app. Scripts in this folder load in numeric order (see index.html)
- * and share one global scope, so later files can use functions declared in earlier ones.
+ * ES module. Shared helpers are imported explicitly; the only global is the RC progress bus (window.RC).
  */
+
+import { $, pick, reduced, store } from './01-core.js';
 
 /* ---------- sound / toast / confetti ---------- */
 /* sound lab: packs are synthesized tone recipes [f1,f2,wave,vol,dur,delay]; custom uploads override a slot */
@@ -149,7 +150,7 @@ function playSlot(slot, tick) {
     );
   } catch (e) {}
 }
-function sfx(kind) {
+export function sfx(kind) {
   playSlot(
     { pop: 'tap', tick: 'tap', thud: 'hit', stamp: 'hit', win: 'win' }[kind] || 'tap',
     kind === 'tick'
@@ -349,14 +350,14 @@ document.addEventListener('keydown', (e) => {
     openDrawer(false);
   }
 });
-function toast(msg) {
+export function toast(msg) {
   const el = document.createElement('div');
   el.className = 'toast';
   el.textContent = msg;
   $('#toasts').appendChild(el);
   setTimeout(() => el.remove(), 2800);
 }
-function confetti() {
+export function confetti() {
   if (reduced) {
     return;
   }
@@ -376,7 +377,7 @@ function confetti() {
   document.body.appendChild(box);
   setTimeout(() => box.remove(), 3400);
 }
-async function copyText(txt, okMsg, fallbackEl) {
+export async function copyText(txt, okMsg, fallbackEl) {
   try {
     await navigator.clipboard.writeText(txt);
     toast(okMsg);

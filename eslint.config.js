@@ -1,25 +1,9 @@
 const js = require('@eslint/js');
 const globals = require('globals');
 
-let relaxed = [];
-try {
-  relaxed = require('./.eslint-relaxed.json');
-} catch (e) {
-  relaxed = [];
-}
-
 module.exports = [
   { ignores: ['node_modules/**', 'coverage/**'] },
   js.configs.recommended,
-  {
-    // Browser scripts are loaded in order and share one global scope (see index.html).
-    files: ['assets/js/**/*.js'],
-    languageOptions: {
-      ecmaVersion: 'latest',
-      sourceType: 'script',
-      globals: { ...globals.browser },
-    },
-  },
   {
     files: ['api/**/*.js'],
     languageOptions: { ecmaVersion: 'latest', sourceType: 'module', globals: { ...globals.node } },
@@ -34,11 +18,31 @@ module.exports = [
   },
   {
     rules: {
-      // Cross-file globals are intentional in the browser scripts, so these two stay relaxed.
+      // Stays off for tests and scripts without a globals block; the browser code below turns it on.
       'no-undef': 'off',
       'no-unused-vars': ['warn', { vars: 'local', args: 'none', caughtErrors: 'none' }],
       'no-empty': ['error', { allowEmptyCatch: true }],
-      ...Object.fromEntries(relaxed.map((r) => [r, 'warn'])),
     },
+  },
+  {
+    // Browser ES modules import what they use, so an undefined name is a real bug.
+    // RC is the one intentional global: the progress bus published on window.
+    files: ['assets/js/0*.js'],
+    languageOptions: {
+      ecmaVersion: 'latest',
+      sourceType: 'module',
+      globals: { ...globals.browser, RC: 'readonly' },
+    },
+    rules: { 'no-undef': 'error' },
+  },
+  {
+    // Standalone classic scripts that share nothing with the modules.
+    files: ['assets/js/a11y.js', 'assets/js/sw-register.js'],
+    languageOptions: {
+      ecmaVersion: 'latest',
+      sourceType: 'script',
+      globals: { ...globals.browser },
+    },
+    rules: { 'no-undef': 'error' },
   },
 ];

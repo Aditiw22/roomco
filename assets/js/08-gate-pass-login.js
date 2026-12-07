@@ -1,9 +1,15 @@
 /**
  * RoomCo - Gate pass login
  *
- * Part of the browser app. Scripts in this folder load in numeric order (see index.html)
- * and share one global scope, so later files can use functions declared in earlier ones.
+ * ES module. Shared helpers are imported explicitly; the only global is the RC progress bus (window.RC).
  */
+
+import { $, $$, pick, store } from './01-core.js';
+import { confetti, sfx, toast } from './03-sound-toast-confetti.js';
+import { el, route } from './04-routing.js';
+import { syncNames } from './06-room-court.js';
+import { G, save } from './07a-progress.js';
+import { pushRoom } from './07c-leaderboard.js';
 
 /* ---------- gate pass login (local, per browser) ---------- */
 const AVS = [

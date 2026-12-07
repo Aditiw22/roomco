@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+- Converted the browser code to native ES modules with explicit imports, enabled no-undef for it, and added import-wiring tests.
+
 - Added askJudge behavior tests, script integrity tests, JSDoc for auth helpers and GitHub issue and PR templates.
 
 - Guarded verdict cleaning against null judge responses, warned when AUTH_SECRET is unset in production, added auth and frontend hygiene tests and Dependabot.

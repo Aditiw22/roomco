@@ -1,12 +1,14 @@
 /**
  * RoomCo - Ai judge
  *
- * Part of the browser app. Scripts in this folder load in numeric order (see index.html)
- * and share one global scope, so later files can use functions declared in earlier ones.
+ * ES module. Shared helpers are imported explicitly; the only global is the RC progress bus (window.RC).
  */
 
+import { $ } from './01-core.js';
+import { toast } from './03-sound-toast-confetti.js';
+
 /* ---------- AI judge (Gemini through /api/judge) ---------- */
-let aiOn = false;
+export let aiOn = false;
 
 function setAI(on) {
   aiOn = on;
@@ -25,7 +27,7 @@ async function checkJudge() {
     return false;
   }
 }
-const onWeb = /^https?:$/.test(location.protocol);
+export const onWeb = /^https?:$/.test(location.protocol);
 const aiReady = checkJudge().then((on) => {
   setAI(on);
   return on;
@@ -57,7 +59,7 @@ function shrink(file) {
  * @param {File} [photo] - Optional plate photo.
  * @returns {Promise<Object|null>} Verdict, or null to use the offline judge.
  */
-async function askJudge(facts, photo) {
+export async function askJudge(facts, photo) {
   if (!(await aiReady)) {
     return null;
   }
@@ -85,4 +87,4 @@ async function askJudge(facts, photo) {
   }
 }
 
-const hasImageSupport = () => aiReady;
+export const hasImageSupport = () => aiReady;

@@ -1,8 +1,18 @@
 /**
  * RoomCo - Shared leaderboard
  *
- * Classic script: shares the global scope, loaded in order by index.html.
+ * ES module. Shared helpers are imported explicitly; the only global is the RC progress bus (window.RC).
  */
+
+import { $, $$, store } from './01-core.js';
+import { onWeb } from './02-ai-judge.js';
+import { sfx, toast } from './03-sound-toast-confetti.js';
+import { el } from './04-routing.js';
+import { G, lvl, weekKey } from './07a-progress.js';
+
+// 07a reaches these through the RC bus so the two files do not import each other.
+RC.pushRoom = pushRoom;
+RC.myRank = myRank;
 
 /* shared hostel leaderboard (db: rooms/<hostel-room>) */
 let db = null,
@@ -38,7 +48,7 @@ function roomKey() {
 }
 let pushT = null;
 let apiRooms = false;
-function pushRoom() {
+export function pushRoom() {
   clearTimeout(pushT);
   pushT = setTimeout(() => {
     if (!G.room.set) {

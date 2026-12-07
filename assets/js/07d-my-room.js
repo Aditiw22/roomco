@@ -1,8 +1,14 @@
 /**
  * RoomCo - Mera Room profile
  *
- * Classic script: shares the global scope, loaded in order by index.html.
+ * ES module. Shared helpers are imported explicitly; the only global is the RC progress bus (window.RC).
  */
+
+import { $ } from './01-core.js';
+import { sfx, toast } from './03-sound-toast-confetti.js';
+import { el } from './04-routing.js';
+import { ACH, CH, G, save } from './07a-progress.js';
+import { pushRoom } from './07c-leaderboard.js';
 
 /* Mera Room: ID card, challenges, achievements, history */
 RC.renderMe = () => {
