@@ -3,6 +3,8 @@ updates:
   - package-ecosystem: npm
     directory: /
     ignore:
+      - dependency-name: 'globals'
+        update-types: ['version-update:semver-major']
       - dependency-name: 'eslint'
         update-types: ['version-update:semver-major']
       - dependency-name: '@eslint/js'
