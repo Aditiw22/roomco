@@ -8,6 +8,12 @@
 
 RoomCo is an AI-powered hostel court. Upload a mess thali photo or file a roommate dispute and get a funny, fair verdict in about 30 seconds, powered by Google Gemini.
 
+<!-- coverage:start -->
+
+> **Test coverage:** 98.22% lines. CI runs lint, format check and tests on every push.
+
+<!-- coverage:end -->
+
 ## The problem
 
 Hostel life runs on small disputes: bad mess food, shared expenses, roommate rules. They usually end in arguments or in nothing at all. RoomCo turns them into a structured, light-hearted process: submit the case, get an impartial AI verdict with a fair split of blame and expenses, and a punishment to carry out.
@@ -79,6 +85,16 @@ Set `GEMINI_API_KEY` in your environment (or in Vercel under Settings, Environme
 ## Known limitations
 
 The shared leaderboard needs Upstash Redis credentials; without them progress stays in the browser. Verdicts are for fun.
+
+<!-- hardening -->
+
+## Performance and reliability
+
+- **Offline-ready PWA**: service worker caches the app shell, falls back to `offline.html`, and never intercepts `/api/`.
+- **Caching**: assets served with `stale-while-revalidate`, service worker always revalidated.
+- **Isolation headers**: COOP and CORP set to same-origin on top of CSP, HSTS and nosniff.
+- **Disclosure**: `/.well-known/security.txt` and a security policy.
+- **Supply chain**: Dependabot for npm and GitHub Actions, `npm run audit` for high-severity issues.
 
 ## License
 

@@ -1,5 +1,19 @@
 # Changelog
 
+<!-- boost -->
+
+## [Unreleased]
+
+### Added
+
+- Service worker, offline page and sitemap.
+- COOP/CORP headers, asset caching headers, security.txt, Dependabot, PR template.
+- Hardening test suite.
+
+### Fixed
+
+- README badges and clone instructions now point at Aditiw22/roomco.
+
 All notable changes to this project are documented here.
 
 ## [1.3.0] - 2026-12-02
