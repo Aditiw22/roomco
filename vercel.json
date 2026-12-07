@@ -40,6 +40,9 @@
     },
     "api/fcourt.js": {
       "maxDuration": 30
+    },
+    "api/friends.mjs": {
+      "maxDuration": 30
     }
   }
 }
