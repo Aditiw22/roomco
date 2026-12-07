@@ -1,25 +1,30 @@
 # Architecture
 
-RoomCo is a static front end plus one serverless function.
+RoomCo is a static front end plus a few Vercel serverless functions.
 
 ```mermaid
 flowchart LR
   B[Browser] -->|loads| S[index.html and assets]
-  B -->|POST /api/judge| J[api/judge.js]
-  J --> G[api/_guard.cjs rate limit and sanitize]
-  G --> M[Gemini API]
-  B -->|GET /api/rooms| R[api/rooms.js stub]
+  B -->|case facts| J[api/judge.js]
+  J --> P[api/_prompts.cjs]
+  P --> M[Gemini API]
+  B -->|leaderboard| R[api/rooms.js]
+  B -->|Friends Court| F[api/social.js]
+  R --> D[(Upstash Redis)]
+  F --> D
+  F --> V[api/_verdict.cjs]
+  V --> M
   B --> L[(localStorage progress)]
 ```
 
 ## Design decisions
 
-- **No build step.** Browser scripts are plain classic scripts loaded in numeric order. They share one global scope, so each file is one feature area and later files can use functions declared earlier.
-- **Server-side key.** The browser never sees the Gemini key. It calls `/api/judge`, which adds the key from the environment.
-- **Defence in depth.** `_guard.cjs` caps payload size, rate-limits per IP and sanitizes text before anything reaches the model.
-- **Graceful degradation.** If the AI is unavailable, the front end falls back to offline verdicts so the app always works.
-- **Local progress.** XP, streaks and rankings live in `localStorage` per browser. A shared leaderboard needs a database, which is a documented next step.
+- **No build step.** Browser scripts are classic scripts loaded in numeric order and share one global scope.
+- **Server-side key and prompts.** The browser sends case facts only. The key and the prompt stay on the server.
+- **Input guards.** Payload size caps, per-instance rate limits and text sanitizing apply before anything reaches the model.
+- **Room ownership.** The first device to save a room owns it. Only a hash of its key is stored.
+- **Graceful degradation.** Without the AI the app gives offline verdicts. Without Redis, progress stays in the browser.
 
-## Online features
+## Friends Court
 
-`api/social.js` is a single serverless router for accounts, friends and cases (helpers: `_auth.cjs`, `_redis.cjs`, `_verdict.cjs`). The browser side is one self-contained script that builds a dialog with DOM calls only. Filing a case stores it in Redis, the defendant's answer triggers the verdict (Gemini with an offline fallback), and the dialog polls every 20 seconds while open and every 5 minutes for a badge count.
+`api/social.js` handles accounts, friends and cases (helpers: `_auth.cjs`, `_redis.cjs`, `_verdict.cjs`). `09-friends-court.js` builds the dialog with DOM calls only. The defendant's answer triggers the verdict.

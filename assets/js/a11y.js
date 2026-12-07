@@ -1,29 +1,12 @@
 /**
  * RoomCo - Runtime accessibility enhancements
  *
- * Adds skip link, landmarks, ARIA labels, keyboard support and live regions.
+ * Skip link focus, ARIA labels, keyboard support and live regions.
  */
 
 (function () {
   function init() {
     const d = document;
-    if (!d.documentElement.lang) {
-      d.documentElement.lang = 'en-IN';
-    }
-    if (!d.querySelector('.skip-link')) {
-      const a = d.createElement('a');
-      a.href = '#main-content';
-      a.className = 'skip-link';
-      a.textContent = 'Skip to main content';
-      d.body.insertBefore(a, d.body.firstChild);
-    }
-    if (!d.querySelector('main')) {
-      const first = d.querySelector('section, .page, #home');
-      if (first && first.parentElement) {
-        first.parentElement.setAttribute('role', 'main');
-        first.parentElement.id = first.parentElement.id || 'main-content';
-      }
-    }
     d.querySelectorAll('.skip-link').forEach((link) =>
       link.addEventListener('click', (event) => {
         const main = d.querySelector('main');
