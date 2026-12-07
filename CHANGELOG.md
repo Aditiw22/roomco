@@ -4,12 +4,6 @@
 
 ## [Unreleased]
 
-### Changed
-
-- Fixed README repo references (badges, clone URL) and added live demo link.
-- Added Dependabot config and pull request template.
-- Added `lint:fix` script.
-
 - Converted the browser code to native ES modules with explicit imports, enabled no-undef for it, and added import-wiring tests.
 
 - Added askJudge behavior tests, script integrity tests, JSDoc for auth helpers and GitHub issue and PR templates.
