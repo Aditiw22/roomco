@@ -23,7 +23,7 @@ let ipCounter = 0;
 const request = (method, body, headers = {}) => ({
   method,
   body,
-  headers: { 'x-forwarded-for': '10.0.0.' + ++ipCounter, ...headers },
+  headers: { 'x-forwarded-for': `10.0.0.${++ipCounter}`, ...headers },
 });
 
 // Minimal in-memory stand-in for the Upstash REST pipeline endpoint.
@@ -53,7 +53,7 @@ function installFakeRedis() {
       case 'SCARD':
         return set(args[0]).size;
       default:
-        throw new Error('unsupported ' + cmd);
+        throw new Error(`unsupported ${cmd}`);
     }
   };
   globalThis.fetch = async (url, init) => {

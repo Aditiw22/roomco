@@ -17,7 +17,7 @@ const crimes = [
   '🗑️ Room = kabaadkhana',
   '⏰ 9 snooze alarm',
 ];
-let picked = new Set(['💡 3AM tubelight', '⏰ 9 snooze alarm']);
+const picked = new Set(['💡 3AM tubelight', '⏰ 9 snooze alarm']);
 const cc = $('#crimeChips');
 crimes.forEach((c) => {
   const b = el('button', 'chip', c);
@@ -54,7 +54,7 @@ function syncNames() {
 $('#nameA').addEventListener('input', syncNames);
 $('#nameB').addEventListener('input', syncNames);
 
-let exps = [
+const exps = [
   { item: 'Maggi (12 packet)', amt: 168, by: 'A' },
   { item: 'Wi-Fi recharge', amt: 399, by: 'B' },
   { item: 'Doodh + bread', amt: 96, by: 'A' },
@@ -68,7 +68,7 @@ function renderExp(focusLast) {
     const it = el('input', 'input');
     it.value = x.item;
     it.placeholder = 'Kya liya?';
-    it.id = 'exp-item-' + i;
+    it.id = `exp-item-${i}`;
     it.setAttribute('aria-label', 'Item');
     it.addEventListener('input', () => {
       x.item = it.value;
@@ -78,22 +78,24 @@ function renderExp(focusLast) {
     am.min = '0';
     am.inputMode = 'numeric';
     am.value = x.amt;
-    am.id = 'exp-amt-' + i;
+    am.id = `exp-amt-${i}`;
     am.setAttribute('aria-label', 'Amount in rupees');
     am.addEventListener('input', () => {
       x.amt = Math.max(0, Number(am.value) || 0);
       settle();
     });
     const sel = el('select', 'input');
-    sel.id = 'exp-by-' + i;
+    sel.id = `exp-by-${i}`;
     sel.setAttribute('aria-label', 'Paid by');
     [
       ['A', n.a],
       ['B', n.b],
     ].forEach(([v, l]) => {
-      const o = el('option', null, l + ' ne diya');
+      const o = el('option', null, `${l} ne diya`);
       o.value = v;
-      if (x.by === v) o.selected = true;
+      if (x.by === v) {
+        o.selected = true;
+      }
       sel.appendChild(o);
     });
     sel.addEventListener('change', () => {
@@ -113,8 +115,10 @@ function renderExp(focusLast) {
     L.appendChild(row);
   });
   if (focusLast) {
-    const f = $('#exp-item-' + (exps.length - 1));
-    if (f) f.focus();
+    const f = $(`#exp-item-${exps.length - 1}`);
+    if (f) {
+      f.focus();
+    }
   }
 }
 $('#addExp').addEventListener('click', () => {
@@ -128,14 +132,16 @@ function calcSettle() {
   const total = exps.reduce((s, x) => s + (Number(x.amt) || 0), 0);
   const paidA = exps.filter((x) => x.by === 'A').reduce((s, x) => s + (Number(x.amt) || 0), 0);
   const diff = paidA - total / 2;
-  if (Math.abs(diff) < 1) return { text: 'Hisaab barabar 🤝', amt: 0, total };
+  if (Math.abs(diff) < 1) {
+    return { text: 'Hisaab barabar 🤝', amt: 0, total };
+  }
   return diff > 0
     ? { text: `${n.b} → ${n.a} ko dega`, amt: diff, total }
     : { text: `${n.a} → ${n.b} ko dega`, amt: -diff, total };
 }
 function settle() {
   const s = calcSettle();
-  $('#settleText').textContent = s.text + ' · total ' + rupee(s.total);
+  $('#settleText').textContent = `${s.text} · total ${rupee(s.total)}`;
   $('#settleAmt').textContent = rupee(s.amt);
 }
 renderExp(false);
@@ -179,12 +185,18 @@ function localRoom() {
   };
 }
 function cleanRoom(r) {
-  if (!r || typeof r !== 'object') return null;
+  if (!r || typeof r !== 'object') {
+    return null;
+  }
   let fa = Number(r.faultA);
-  if (!isFinite(fa)) return null;
+  if (!isFinite(fa)) {
+    return null;
+  }
   fa = Math.max(0, Math.min(100, Math.round(fa)));
   const s = Array.isArray(r.sentences) ? r.sentences.slice(0, 4).map(String) : [];
-  if (!s.length) return null;
+  if (!s.length) {
+    return null;
+  }
   return {
     faultA: fa,
     headline: String(r.headline || 'Faisla aa gaya'),
@@ -202,11 +214,11 @@ function renderRoom(r, isAI, appeal) {
   $('#rvHead').textContent = r.headline;
   const fa = r.faultA,
     fb = 100 - fa;
-  $('#barA').style.width = fa + '%';
-  $('#barB').style.width = fb + '%';
+  $('#barA').style.width = `${fa}%`;
+  $('#barB').style.width = `${fb}%`;
   $('#blameA').textContent = `${n.a} ${fa}% galat`;
   $('#blameB').textContent = `${n.b} ${fb}% galat`;
-  $('#rvRuling').textContent = '"' + r.ruling.replace(/^"|"$/g, '') + '"';
+  $('#rvRuling').textContent = `"${r.ruling.replace(/^"|"$/g, '')}"`;
   const ol = $('#rvSent');
   ol.textContent = '';
   r.sentences.forEach((s) => ol.appendChild(el('li', null, s)));
@@ -216,10 +228,10 @@ function renderRoom(r, isAI, appeal) {
   $('#rvMeme').textContent = r.meme;
   let txt, cls;
   if (fa < 45) {
-    txt = n.a.toUpperCase() + ' JEETA';
+    txt = `${n.a.toUpperCase()} JEETA`;
     cls = 'g';
   } else if (fa > 55) {
-    txt = n.b.toUpperCase() + ' JEETA';
+    txt = `${n.b.toUpperCase()} JEETA`;
     cls = '';
   } else {
     txt = 'SAMJHAUTA';
@@ -243,8 +255,9 @@ async function runRoom(appeal) {
     li++;
     $('#roomThinking').textContent = roomLoading[li % roomLoading.length];
   }, 1400);
-  if (innerWidth < 900)
+  if (innerWidth < 900) {
     card.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+  }
   const n = nm();
   const s = calcSettle();
   const prompt = `You are the judge of "Room Court", settling a roommate fight in an Indian college hostel. Your personality: ${moodText[appeal ? 'savage' : mood]}. Write in Hinglish (Hindi in Roman script + English), Gen-Z meme tone, funny but genuinely fair. No slurs, no body-shaming, punishments must be harmless and doable (chores, buying snacks, house rules).
@@ -283,12 +296,10 @@ $('#roomShame').addEventListener('click', () => {
   addDocket({
     type: 'room',
     head: `${n.a} vs ${n.b}: ${$('#rvHead').textContent}`,
-    verdict:
-      $('#rvStamp').textContent +
-      ' · ' +
-      $('#blameA').textContent.replace(n.a + ' ', '') +
-      ' / ' +
-      $('#blameB').textContent.replace(n.b + ' ', ''),
+    verdict: `${$('#rvStamp').textContent} · ${$('#blameA').textContent.replace(
+      `${n.a} `,
+      ''
+    )} / ${$('#blameB').textContent.replace(`${n.b} `, '')}`,
     detail: $('#rvMeme').textContent,
   });
 });

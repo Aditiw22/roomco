@@ -60,14 +60,16 @@
     try {
       j = await r.json();
     } catch {
-      throw new Error('Server error (HTTP ' + r.status + '). Vercel logs dekho.');
+      throw new Error(`Server error (HTTP ${r.status}). Vercel logs dekho.`);
     }
     if (j.auth) {
       sess = null;
       localStorage.removeItem(SK);
       shell();
     }
-    if (j.error) throw new Error(j.error);
+    if (j.error) {
+      throw new Error(j.error);
+    }
     return j;
   }
   const setMsg = (t, ok) => {
@@ -107,15 +109,18 @@
   }
 
   function paint() {
-    if (!sess) return;
+    if (!sess) {
+      return;
+    }
     const fr = $('#fcFr'),
       sel = $('#fcSel'),
       cs = $('#fcCases');
-    if (fr)
+    if (fr) {
       fr.innerHTML = data.friends.length
         ? data.friends.map((f) => `<span class="chip">@${esc(f)}</span>`).join('')
         : '<span class="fc-why">Abhi koi dost nahi. Upar username daalke add karo.</span>';
-    if (sel)
+    }
+    if (sel) {
       sel.innerHTML = data.friends.length
         ? data.friends
             .map(
@@ -124,9 +129,12 @@
             )
             .join('')
         : '<span class="fc-why">Pehle dost add karo.</span>';
+    }
     if (cs) {
       const ae = document.activeElement;
-      if (ae && ae.tagName === 'TEXTAREA' && cs.contains(ae)) return; // don't wipe what is being typed
+      if (ae && ae.tagName === 'TEXTAREA' && cs.contains(ae)) {
+        return;
+      } // don't wipe what is being typed
       cs.innerHTML = data.cases.length
         ? data.cases.map(caseHTML).join('')
         : '<div class="card panel"><p class="fc-why">Koi case nahi. Sab dost abhi shaant hain 🕊️ Ek case file karke dekho.</p></div>';
@@ -156,16 +164,20 @@
       }
       h += `<div class="v-actions"><button class="btn sun sm" data-act="copy" data-id="${c.id}">📋 Group pe bhejo</button><a class="btn lime sm" href="#wheel">🎡 Saza wheel</a></div>`;
     }
-    return h + '</div>';
+    return `${h}</div>`;
   }
 
   async function refresh(quiet) {
     try {
       Object.assign(data, await api('state'));
       paint();
-      if (!quiet) setMsg('');
+      if (!quiet) {
+        setMsg('');
+      }
     } catch (e) {
-      if (!quiet) setMsg(e.message);
+      if (!quiet) {
+        setMsg(e.message);
+      }
     }
   }
   async function run(btn, label, fn, shakeId) {
@@ -177,8 +189,10 @@
       paint();
       setMsg('');
       if (shakeId) {
-        const el = $('#case-' + shakeId);
-        if (el) el.classList.add('fc-shake');
+        const el = $(`#case-${shakeId}`);
+        if (el) {
+          el.classList.add('fc-shake');
+        }
       }
     } catch (e) {
       setMsg(e.message);
@@ -190,7 +204,9 @@
 
   async function onClick(e) {
     const b = e.target.closest('[data-act]');
-    if (!b) return;
+    if (!b) {
+      return;
+    }
     const act = b.dataset.act,
       id = b.dataset.id,
       v = b.dataset.v;
@@ -214,8 +230,9 @@
       localStorage.removeItem(SK);
       data = { friends: [], cases: [] };
       shell();
-    } else if (act === 'refresh') refresh();
-    else if (act === 'cat') {
+    } else if (act === 'refresh') {
+      refresh();
+    } else if (act === 'cat') {
       ui.cat = v;
       [...$('#fcCats').children].forEach((x) => x.setAttribute('aria-pressed', x === b));
     } else if (act === 'mood') {
@@ -230,7 +247,9 @@
         $('#fcAdd').value = '';
       });
     } else if (act === 'file') {
-      if (!ui.sel) return setMsg('Pehle kisi dost ko chuno.');
+      if (!ui.sel) {
+        return setMsg('Pehle kisi dost ko chuno.');
+      }
       run(b, '📨 Case file ho raha hai…', () =>
         api('file', { against: ui.sel, cat: ui.cat, mood: ui.mood, side: $('#fcSide').value })
       ).then(() => {
@@ -239,22 +258,23 @@
           setMsg('Case file ho gaya! Dost ko bolo ki Friends Court mein jawab de. ✅', true);
         }
       });
-    } else if (act === 'reply')
+    } else if (act === 'reply') {
       run(
         b,
         '⚖️ Judge soch rahe hain…',
-        () => api('reply', { id, side: ($('#rp-' + id) || {}).value }),
+        () => api('reply', { id, side: ($(`#rp-${id}`) || {}).value }),
         id
       );
-    else if (act === 'force') run(b, '⚖️ Judge soch rahe hain…', () => api('force', { id }), id);
-    else if (act === 'appeal')
+    } else if (act === 'force') {
+      run(b, '⚖️ Judge soch rahe hain…', () => api('force', { id }), id);
+    } else if (act === 'appeal') {
       run(
         b,
         '⚖️ High Court soch raha hai…',
-        () => api('appeal', { id, reason: ($('#ap-' + id) || {}).value }),
+        () => api('appeal', { id, reason: ($(`#ap-${id}`) || {}).value }),
         id
       );
-    else if (act === 'copy') {
+    } else if (act === 'copy') {
       const c = data.cases.find((x) => x.id === id),
         f = c.appeal ? c.appeal.result : c.verdict,
         A = clamp(f.blameA);
@@ -270,9 +290,16 @@
 
   function hideOldButton() {
     document.querySelectorAll('button,a').forEach((el) => {
-      if ((sec && sec.contains(el)) || el.closest('nav') || !/friends court/i.test(el.textContent))
+      if (
+        (sec && sec.contains(el)) ||
+        el.closest('nav') ||
+        !/friends court/i.test(el.textContent)
+      ) {
         return;
-      if (getComputedStyle(el).position === 'fixed') el.style.display = 'none';
+      }
+      if (getComputedStyle(el).position === 'fixed') {
+        el.style.display = 'none';
+      }
     });
   }
 
@@ -280,28 +307,38 @@
     const sync = () => {
       const on = location.hash === '#friends';
       document.querySelectorAll('main > .view').forEach((x) => {
-        if (x !== sec) x.style.display = on ? 'none' : '';
+        if (x !== sec) {
+          x.style.display = on ? 'none' : '';
+        }
       });
       sec.style.display = on ? 'block' : 'none';
       document.querySelectorAll('nav.tabs .tab').forEach((t) => {
         const me = t.dataset.tab === 'friends';
-        if (on) t.classList.toggle('active', me);
+        if (on) {
+          t.classList.toggle('active', me);
+        }
         t.setAttribute('aria-current', on && me ? 'page' : 'false');
       });
       if (on) {
         window.scrollTo(0, 0);
-        if (sess) refresh(true);
+        if (sess) {
+          refresh(true);
+        }
       }
     };
     addEventListener('hashchange', sync);
     sync();
     setInterval(() => {
-      if (location.hash === '#friends' && sess && !document.hidden) refresh(true);
+      if (location.hash === '#friends' && sess && !document.hidden) {
+        refresh(true);
+      }
     }, 15000);
   }
 
   function build() {
-    if ($('#view-friends')) return;
+    if ($('#view-friends')) {
+      return;
+    }
     const st = document.createElement('style');
     st.textContent = CSS;
     document.head.appendChild(st);
@@ -325,7 +362,9 @@
     messView ? messView.parentNode.insertBefore(sec, messView) : $('main').appendChild(sec);
     sec.addEventListener('click', onClick);
     shell();
-    if (sess) refresh(true);
+    if (sess) {
+      refresh(true);
+    }
     routing();
     [0, 400, 1200, 3000].forEach((t) => setTimeout(hideOldButton, t));
     new MutationObserver(() => hideOldButton()).observe(document.body, { childList: true });

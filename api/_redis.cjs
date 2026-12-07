@@ -5,8 +5,12 @@
 function config() {
   const env = process.env;
   const pick = (names) => {
-    for (const name of names) if (env[name]) return env[name];
-    const prefixed = Object.keys(env).find((k) => env[k] && names.some((n) => k.endsWith('_' + n)));
+    for (const name of names) {
+      if (env[name]) {
+        return env[name];
+      }
+    }
+    const prefixed = Object.keys(env).find((k) => env[k] && names.some((n) => k.endsWith(`_${n}`)));
     return prefixed ? env[prefixed] : '';
   };
   const url = pick(['UPSTASH_REDIS_REST_URL', 'KV_REST_API_URL']);
@@ -15,15 +19,19 @@ function config() {
 }
 
 async function redis(cfg, commands) {
-  const response = await fetch(cfg.url + '/pipeline', {
+  const response = await fetch(`${cfg.url}/pipeline`, {
     method: 'POST',
-    headers: { Authorization: 'Bearer ' + cfg.token, 'Content-Type': 'application/json' },
+    headers: { Authorization: `Bearer ${cfg.token}`, 'Content-Type': 'application/json' },
     body: JSON.stringify(commands),
   });
-  if (!response.ok) throw new Error('Redis responded with ' + response.status);
+  if (!response.ok) {
+    throw new Error(`Redis responded with ${response.status}`);
+  }
   const results = await response.json();
   return results.map((entry) => {
-    if (entry.error) throw new Error(entry.error);
+    if (entry.error) {
+      throw new Error(entry.error);
+    }
     return entry.result;
   });
 }

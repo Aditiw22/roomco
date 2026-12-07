@@ -60,8 +60,11 @@
 
   function saveSession() {
     try {
-      if (session) localStorage.setItem(STORAGE_KEY, JSON.stringify(session));
-      else localStorage.removeItem(STORAGE_KEY);
+      if (session) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(session));
+      } else {
+        localStorage.removeItem(STORAGE_KEY);
+      }
     } catch (e) {
       /* private mode: stay signed in for this page only */
     }
@@ -71,16 +74,25 @@
     const node = document.createElement(tag);
     Object.keys(props || {}).forEach((name) => {
       const value = props[name];
-      if (value === null || value === undefined || value === false) return;
-      if (name === 'class') node.className = value;
-      else if (name === 'style') node.style.cssText = value;
-      else if (name.startsWith('on') && typeof value === 'function')
+      if (value === null || value === undefined || value === false) {
+        return;
+      }
+      if (name === 'class') {
+        node.className = value;
+      } else if (name === 'style') {
+        node.style.cssText = value;
+      } else if (name.startsWith('on') && typeof value === 'function') {
         node.addEventListener(name.slice(2), value);
-      else node.setAttribute(name, value === true ? '' : value);
+      } else {
+        node.setAttribute(name, value === true ? '' : value);
+      }
     });
     const add = (child) => {
-      if (Array.isArray(child)) child.forEach(add);
-      else if (child !== null && child !== undefined && child !== false) node.append(child);
+      if (Array.isArray(child)) {
+        child.forEach(add);
+      } else if (child !== null && child !== undefined && child !== false) {
+        node.append(child);
+      }
     };
     children.forEach(add);
     return node;
@@ -97,12 +109,14 @@
 
   function setStatus(message, kind) {
     statusEl.textContent = message || '';
-    statusEl.className = 'fc-status' + (kind ? ' fc-' + kind : '');
+    statusEl.className = `fc-status${kind ? ` fc-${kind}` : ''}`;
   }
 
   async function api(action, payload) {
     const headers = { 'Content-Type': 'application/json' };
-    if (session) headers.Authorization = 'Bearer ' + session.token;
+    if (session) {
+      headers.Authorization = `Bearer ${session.token}`;
+    }
     const response = await fetch('/api/social', {
       method: 'POST',
       headers,
@@ -114,20 +128,27 @@
     } catch (e) {
       result = {};
     }
-    if (response.status === 401 && session && action !== 'login' && action !== 'register')
+    if (response.status === 401 && session && action !== 'login' && action !== 'register') {
       signOut(true);
-    if (!response.ok) throw new Error(result.error || 'Something went wrong. Please try again.');
+    }
+    if (!response.ok) {
+      throw new Error(result.error || 'Something went wrong. Please try again.');
+    }
     return result;
   }
 
   async function run(task, successMessage) {
-    if (busy) return;
+    if (busy) {
+      return;
+    }
     busy = true;
     dialog.setAttribute('aria-busy', 'true');
     setStatus('');
     try {
       await task();
-      if (successMessage) setStatus(successMessage, 'ok');
+      if (successMessage) {
+        setStatus(successMessage, 'ok');
+      }
     } catch (e) {
       setStatus(e.message, 'error');
     } finally {
@@ -143,7 +164,7 @@
     badgeEl.hidden = count <= 0;
     fab.setAttribute(
       'aria-label',
-      count > 0 ? 'Friends Court, ' + count + ' waiting for you' : 'Friends Court'
+      count > 0 ? `Friends Court, ${count} waiting for you` : 'Friends Court'
     );
   }
 
@@ -176,11 +197,15 @@
     data = next;
     setBadge(pendingForMe(next));
     render();
-    if (finished.length) setStatus('The judge has ruled on "' + finished[0].title + '".', 'ok');
+    if (finished.length) {
+      setStatus(`The judge has ruled on "${finished[0].title}".`, 'ok');
+    }
   }
 
   async function refreshBadge() {
-    if (!session || document.hidden || Date.now() - lastBadgeAt < 60000) return;
+    if (!session || document.hidden || Date.now() - lastBadgeAt < 60000) {
+      return;
+    }
     lastBadgeAt = Date.now();
     try {
       const counts = await api('badge');
@@ -193,7 +218,9 @@
   function startSync() {
     stopSync();
     syncTimer = setInterval(() => {
-      if (!document.hidden && !busy) refresh().catch(() => {});
+      if (!document.hidden && !busy) {
+        refresh().catch(() => {});
+      }
     }, SYNC_MS);
   }
 
@@ -205,7 +232,9 @@
   /* ---------- rendering ---------- */
 
   function render() {
-    if (!dialog) return;
+    if (!dialog) {
+      return;
+    }
     const active =
       document.activeElement && dialog.contains(document.activeElement)
         ? document.activeElement
@@ -216,17 +245,22 @@
 
     headerActions.replaceChildren(...headerButtons());
     let view;
-    if (available === false) view = renderUnavailable();
-    else if (!session) view = renderAuth();
-    else view = renderMain();
+    if (available === false) {
+      view = renderUnavailable();
+    } else if (!session) {
+      view = renderAuth();
+    } else {
+      view = renderMain();
+    }
     bodyEl.replaceChildren(view);
 
     if (key) {
-      const again = dialog.querySelector('[data-key="' + key + '"]');
+      const again = dialog.querySelector(`[data-key="${key}"]`);
       if (again) {
         again.focus();
-        if (start !== null && typeof again.setSelectionRange === 'function')
+        if (start !== null && typeof again.setSelectionRange === 'function') {
           again.setSelectionRange(start, start);
+        }
       }
     }
   }
@@ -273,13 +307,15 @@
   }
 
   function field(label, id, control, hint) {
-    if (hint) control.setAttribute('aria-describedby', id + '-hint');
+    if (hint) {
+      control.setAttribute('aria-describedby', `${id}-hint`);
+    }
     return el(
       'div',
       { class: 'fc-field' },
       el('label', { for: id }, label),
       control,
-      hint ? el('small', { id: id + '-hint' }, hint) : null
+      hint ? el('small', { id: `${id}-hint` }, hint) : null
     );
   }
 
@@ -373,7 +409,9 @@
   }
 
   function renderMain() {
-    if (!data) return el('p', { class: 'fc-note' }, 'Loading…');
+    if (!data) {
+      return el('p', { class: 'fc-note' }, 'Loading…');
+    }
     const waiting = data.cases.filter(
       (c) => c.role === 'defendant' && c.status === 'pending'
     ).length;
@@ -391,11 +429,11 @@
           {
             type: 'button',
             role: 'tab',
-            id: 'fc-tab-' + id,
+            id: `fc-tab-${id}`,
             class: 'fc-tab',
-            'data-key': 'tab-' + id,
+            'data-key': `tab-${id}`,
             'aria-selected': String(tab === id),
-            'aria-controls': 'fc-panel-' + id,
+            'aria-controls': `fc-panel-${id}`,
             tabindex: tab === id ? '0' : '-1',
             onclick: () => {
               tab = id;
@@ -404,12 +442,16 @@
             onkeydown: (e) => {
               const index = tabs.findIndex((t) => t[0] === id);
               const move = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
-              if (!move) return;
+              if (!move) {
+                return;
+              }
               e.preventDefault();
               tab = tabs[(index + move + tabs.length) % tabs.length][0];
               render();
-              const next = dialog.querySelector('#fc-tab-' + tab);
-              if (next) next.focus();
+              const next = dialog.querySelector(`#fc-tab-${tab}`);
+              if (next) {
+                next.focus();
+              }
             },
           },
           label,
@@ -421,15 +463,15 @@
     return el(
       'div',
       { class: 'fc-main' },
-      el('p', { class: 'fc-me' }, 'Signed in as ', el('strong', {}, '@' + data.user)),
+      el('p', { class: 'fc-me' }, 'Signed in as ', el('strong', {}, `@${data.user}`)),
       tablist,
       el(
         'div',
         {
           class: 'fc-panel',
           role: 'tabpanel',
-          id: 'fc-panel-' + tab,
-          'aria-labelledby': 'fc-tab-' + tab,
+          id: `fc-panel-${tab}`,
+          'aria-labelledby': `fc-tab-${tab}`,
         },
         builders[tab]()
       )
@@ -472,7 +514,7 @@
       el(
         'li',
         { class: 'fc-row' },
-        el('span', { class: 'fc-name' }, '@' + name),
+        el('span', { class: 'fc-name' }, `@${name}`),
         el('span', { class: 'fc-actions' }, actions)
       );
     const act = (label, action, payload, message, cls) =>
@@ -480,7 +522,7 @@
         'button',
         {
           type: 'button',
-          class: 'fc-btn ' + (cls || 'fc-ghost'),
+          class: `fc-btn ${cls || 'fc-ghost'}`,
           'aria-label': label.label,
           onclick: () =>
             run(async () => {
@@ -502,14 +544,14 @@
             data.incoming.map((n) =>
               person(n, [
                 act(
-                  { text: 'Accept', label: 'Accept request from ' + n },
+                  { text: 'Accept', label: `Accept request from ${n}` },
                   'friend_accept',
                   { from: n },
-                  'You are now friends with @' + n + '.',
+                  `You are now friends with @${n}.`,
                   'fc-primary'
                 ),
                 act(
-                  { text: 'Decline', label: 'Decline request from ' + n },
+                  { text: 'Decline', label: `Decline request from ${n}` },
                   'friend_decline',
                   { from: n },
                   'Request declined.'
@@ -531,7 +573,7 @@
               person(
                 n,
                 act(
-                  { text: 'Cancel', label: 'Cancel request to ' + n },
+                  { text: 'Cancel', label: `Cancel request to ${n}` },
                   'friend_cancel',
                   { to: n },
                   'Request cancelled.'
@@ -556,22 +598,24 @@
                   {
                     type: 'button',
                     class: 'fc-btn fc-primary',
-                    'aria-label': 'File a case against ' + n,
+                    'aria-label': `File a case against ${n}`,
                     onclick: () => {
                       drafts.against = n;
                       tab = 'file';
                       render();
                       const t = dialog.querySelector('#fc-title-input');
-                      if (t) t.focus();
+                      if (t) {
+                        t.focus();
+                      }
                     },
                   },
                   'File case'
                 ),
                 act(
-                  { text: 'Remove', label: 'Remove ' + n + ' from friends' },
+                  { text: 'Remove', label: `Remove ${n} from friends` },
                   'friend_remove',
                   { user: n },
-                  'Removed @' + n + '.'
+                  `Removed @${n}.`
                 ),
               ])
             )
@@ -588,13 +632,16 @@
   /* ----- filing ----- */
 
   function renderFile() {
-    if (!data.friends.length)
+    if (!data.friends.length) {
       return el(
         'p',
         { class: 'fc-note' },
         'You can only file a case against a friend. Add one in the Friends tab first.'
       );
-    if (!data.friends.includes(drafts.against)) drafts.against = data.friends[0];
+    }
+    if (!data.friends.includes(drafts.against)) {
+      drafts.against = data.friends[0];
+    }
     const against = el(
       'select',
       {
@@ -603,7 +650,7 @@
         'data-key': 'fc-against',
         onchange: (e) => (drafts.against = e.target.value),
       },
-      data.friends.map((n) => el('option', { value: n, selected: n === drafts.against }, '@' + n))
+      data.friends.map((n) => el('option', { value: n, selected: n === drafts.against }, `@${n}`))
     );
     const category = el(
       'select',
@@ -644,7 +691,7 @@
             drafts.statement = '';
             tab = 'cases';
             await refresh();
-            setStatus('Case filed. @' + drafts.against + ' has been notified to respond.', 'ok');
+            setStatus(`Case filed. @${drafts.against} has been notified to respond.`, 'ok');
           });
         },
       },
@@ -668,34 +715,31 @@
   /* ----- cases ----- */
 
   function renderCases() {
-    if (!data.cases.length)
+    if (!data.cases.length) {
       return el(
         'p',
         { class: 'fc-note' },
         'No cases yet. File one against a friend, or wait for the drama to arrive.'
       );
+    }
     return el('ul', { class: 'fc-cases' }, data.cases.map(renderCase));
   }
 
   function renderCase(c) {
     const [emoji, label] = categoryLabel(c.category);
-    const who = c.role === 'claimant' ? 'You vs @' + c.other : '@' + c.other + ' vs you';
+    const who = c.role === 'claimant' ? `You vs @${c.other}` : `@${c.other} vs you`;
     const statusText =
       { pending: 'Waiting for defence', judged: 'Judged', withdrawn: 'Withdrawn' }[c.status] ||
       c.status;
     return el(
       'li',
-      { class: 'fc-case fc-' + c.status },
-      el('h3', {}, el('span', { 'aria-hidden': 'true' }, emoji + ' '), c.title),
-      el(
-        'p',
-        { class: 'fc-meta' },
-        who + ' · ' + label + ' · ' + formatDate(c.created) + ' · ' + statusText
-      ),
+      { class: `fc-case fc-${c.status}` },
+      el('h3', {}, el('span', { 'aria-hidden': 'true' }, `${emoji} `), c.title),
+      el('p', { class: 'fc-meta' }, `${who} · ${label} · ${formatDate(c.created)} · ${statusText}`),
       el(
         'blockquote',
         {},
-        el('strong', {}, (c.role === 'claimant' ? 'Your side' : '@' + c.other + ' says') + ': '),
+        el('strong', {}, `${c.role === 'claimant' ? 'Your side' : `@${c.other} says`}: `),
         c.statement
       ),
       c.defense
@@ -705,7 +749,7 @@
             el(
               'strong',
               {},
-              (c.role === 'defendant' ? 'Your defence' : '@' + c.other + ' replied') + ': '
+              `${c.role === 'defendant' ? 'Your defence' : `@${c.other} replied`}: `
             ),
             c.defense
           )
@@ -716,15 +760,17 @@
   }
 
   function renderCaseActions(c) {
-    if (c.status !== 'pending') return null;
+    if (c.status !== 'pending') {
+      return null;
+    }
     if (c.role === 'defendant') {
       const area = el('textarea', {
-        id: 'fc-defense-' + c.id,
+        id: `fc-defense-${c.id}`,
         class: 'fc-input',
         rows: '4',
         maxlength: '1000',
         required: true,
-        'data-key': 'fc-defense-' + c.id,
+        'data-key': `fc-defense-${c.id}`,
         oninput: (e) => (drafts.defense[c.id] = e.target.value),
       });
       area.value = drafts.defense[c.id] || '';
@@ -741,14 +787,14 @@
             }, 'Defence filed. The judge has ruled.');
           },
         },
-        field('Your side of the story', 'fc-defense-' + c.id, area),
+        field('Your side of the story', `fc-defense-${c.id}`, area),
         el('button', { type: 'submit', class: 'fc-btn fc-primary' }, 'Submit defence')
       );
     }
     return el(
       'div',
       { class: 'fc-actions' },
-      el('p', { class: 'fc-note' }, 'Waiting for @' + c.other + ' to respond.'),
+      el('p', { class: 'fc-note' }, `Waiting for @${c.other} to respond.`),
       c.canDefault
         ? el(
             'button',
@@ -782,10 +828,9 @@
 
   function renderVerdict(c) {
     const v = c.verdict;
-    const claimant = c.role === 'claimant' ? 'You' : '@' + c.other;
-    const defendant = c.role === 'defendant' ? 'You' : '@' + c.other;
-    const summary =
-      claimant + ' ' + v.claimantBlame + '% to blame, ' + defendant + ' ' + v.defendantBlame + '%.';
+    const claimant = c.role === 'claimant' ? 'You' : `@${c.other}`;
+    const defendant = c.role === 'defendant' ? 'You' : `@${c.other}`;
+    const summary = `${claimant} ${v.claimantBlame}% to blame, ${defendant} ${v.defendantBlame}%.`;
     return el(
       'div',
       { class: 'fc-verdict' },
@@ -793,8 +838,8 @@
       el(
         'div',
         { class: 'fc-blame', role: 'img', 'aria-label': summary },
-        el('span', { class: 'fc-blame-a', style: 'width:' + v.claimantBlame + '%' }),
-        el('span', { class: 'fc-blame-b', style: 'width:' + v.defendantBlame + '%' })
+        el('span', { class: 'fc-blame-a', style: `width:${v.claimantBlame}%` }),
+        el('span', { class: 'fc-blame-b', style: `width:${v.defendantBlame}%` })
       ),
       el('p', { class: 'fc-meta' }, summary),
       el('p', {}, v.summary),
@@ -818,11 +863,16 @@
   /* ---------- dialog lifecycle ---------- */
 
   async function openDialog() {
-    if (typeof dialog.showModal === 'function') dialog.showModal();
-    else dialog.setAttribute('open', '');
+    if (typeof dialog.showModal === 'function') {
+      dialog.showModal();
+    } else {
+      dialog.setAttribute('open', '');
+    }
     render();
     await run(async () => {
-      if (available === null) available = Boolean((await api('status')).configured);
+      if (available === null) {
+        available = Boolean((await api('status')).configured);
+      }
       render();
       if (available && session) {
         await refresh();
@@ -833,8 +883,11 @@
 
   function closeDialog() {
     stopSync();
-    if (typeof dialog.close === 'function') dialog.close();
-    else dialog.removeAttribute('open');
+    if (typeof dialog.close === 'function') {
+      dialog.close();
+    } else {
+      dialog.removeAttribute('open');
+    }
     fab.focus();
   }
 
@@ -865,12 +918,17 @@
     dialog.addEventListener('close', stopSync);
     document.body.append(fab, dialog);
     setBadge(0);
-    if (session) setTimeout(refreshBadge, 1500);
+    if (session) {
+      setTimeout(refreshBadge, 1500);
+    }
     window.addEventListener('focus', refreshBadge);
     document.addEventListener('visibilitychange', refreshBadge);
     setInterval(refreshBadge, BADGE_MS);
   }
 
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build);
-  else build();
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', build);
+  } else {
+    build();
+  }
 })();

@@ -61,13 +61,21 @@
   const h = (tag, p = {}, ...kids) => {
     const e = document.createElement(tag);
     for (const [k, v] of Object.entries(p)) {
-      if (k === 'class') e.className = v;
-      else if (k === 'style' && typeof v === 'object') Object.assign(e.style, v);
-      else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
-      else if (v !== false && v != null) e.setAttribute(k, v === true ? '' : v);
+      if (k === 'class') {
+        e.className = v;
+      } else if (k === 'style' && typeof v === 'object') {
+        Object.assign(e.style, v);
+      } else if (k.startsWith('on')) {
+        e.addEventListener(k.slice(2), v);
+      } else if (v !== false && v != null) {
+        e.setAttribute(k, v === true ? '' : v);
+      }
     }
-    for (const c of kids.flat())
-      if (c != null && c !== false) e.append(c.nodeType ? c : document.createTextNode(c));
+    for (const c of kids.flat()) {
+      if (c != null && c !== false) {
+        e.append(c.nodeType ? c : document.createTextNode(c));
+      }
+    }
     return e;
   };
 
@@ -78,7 +86,9 @@
       body: JSON.stringify({ action, token: S.token, ...data }),
     });
     const j = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(j.error || 'Something went wrong');
+    if (!r.ok) {
+      throw new Error(j.error || 'Something went wrong');
+    }
     return j;
   }
   async function refresh() {
@@ -99,7 +109,9 @@
     S.me = null;
     S.open = null;
     store.del('fc_token');
-    if (!quiet) S.msg = 'Signed out.';
+    if (!quiet) {
+      S.msg = 'Signed out.';
+    }
   }
   async function run(fn) {
     S.msg = '';
@@ -107,14 +119,16 @@
       await fn();
     } catch (e) {
       S.msg = e.message;
-      if (/sign in again/i.test(e.message)) logout(true);
+      if (/sign in again/i.test(e.message)) {
+        logout(true);
+      }
     }
     draw();
   }
 
   const label = (text, name, o = {}) =>
     h('label', {}, text, h('input', { name, required: true, ...o }));
-  const who = (u) => `${u.name} (@${u.handle}${u.hostel ? ', ' + u.hostel : ''})`;
+  const who = (u) => `${u.name} (@${u.handle}${u.hostel ? `, ${u.hostel}` : ''})`;
   const cur = () => S.cases.find((c) => c.id === S.open);
   const sig = (c) => c && `${c.status}${c.defence ? 1 : 0}${c.answer ? 1 : 0}`;
 
@@ -194,7 +208,7 @@
               ' ',
               h(
                 'span',
-                { class: 'fc-status' + (mine ? ' you' : '') },
+                { class: `fc-status${mine ? ' you' : ''}` },
                 mine ? 'Your turn' : STATUS[c.status]
               )
             );
@@ -248,7 +262,9 @@
   }
 
   function fileView() {
-    if (!S.friends.length) return h('p', {}, 'Add a friend first, then you can file a case.');
+    if (!S.friends.length) {
+      return h('p', {}, 'Add a friend first, then you can file a case.');
+    }
     return h(
       'form',
       {
@@ -327,12 +343,12 @@
       h('span', { class: 'p' }),
       h('span', { class: 'd' })
     );
-    bar.children[0].style.width = pb + '%';
-    bar.children[1].style.width = d + '%';
+    bar.children[0].style.width = `${pb}%`;
+    bar.children[1].style.width = `${d}%`;
     return h(
       'div',
       { class: 'fc-verdict' },
-      h('h3', {}, '🏛️ ' + v.title),
+      h('h3', {}, `🏛️ ${v.title}`),
       bar,
       h(
         'p',
@@ -343,7 +359,7 @@
       v.punishment
         ? h('p', {}, h('strong', {}, `Saza for ${names[v.punishFor]}: `), v.punishment)
         : null,
-      v.advice ? h('p', {}, '🤝 ' + v.advice) : null,
+      v.advice ? h('p', {}, `🤝 ${v.advice}`) : null,
       v.serious
         ? h(
             'p',
@@ -371,14 +387,16 @@
           onsubmit: (e) => {
             e.preventDefault();
             const t = e.target.elements.t.value.trim();
-            if (t) run(() => fn(t));
+            if (t) {
+              run(() => fn(t));
+            }
           },
         },
         h('label', {}, lbl, h('textarea', { name: 't', required: true, maxlength: 1000, rows: 4 })),
         h('button', { class: 'fc-btn', type: 'submit' }, btn)
       );
     const wait = (t) =>
-      h('p', { class: 'fc-msg', role: 'status' }, '⏳ ' + t + ' This page updates by itself.');
+      h('p', { class: 'fc-msg', role: 'status' }, `⏳ ${t} This page updates by itself.`);
     const parts = [
       h(
         'button',
@@ -396,13 +414,19 @@
       h(
         'p',
         { class: 'fc-sub' },
-        `${who(c.plaintiff)} vs ${who(c.defendant)}${c.place ? ' · ' + c.place : ''}`
+        `${who(c.plaintiff)} vs ${who(c.defendant)}${c.place ? ` · ${c.place}` : ''}`
       ),
       box(`${c.plaintiff.name}'s story`, c.story),
     ];
-    if (c.defence) parts.push(box(`${c.defendant.name}'s side`, c.defence));
-    if (c.question) parts.push(box(`Judge asks ${c[c.question.to].name}`, c.question.text));
-    if (c.answer) parts.push(box('Answer', c.answer));
+    if (c.defence) {
+      parts.push(box(`${c.defendant.name}'s side`, c.defence));
+    }
+    if (c.question) {
+      parts.push(box(`Judge asks ${c[c.question.to].name}`, c.question.text));
+    }
+    if (c.answer) {
+      parts.push(box('Answer', c.answer));
+    }
     if (c.status === 'awaiting_defence') {
       parts.push(
         iAmP
@@ -427,7 +451,9 @@
           'Ask the judge again'
         )
       );
-    } else if (c.verdict) parts.push(verdictCard(c));
+    } else if (c.verdict) {
+      parts.push(verdictCard(c));
+    }
     return h('div', {}, parts);
   }
 
@@ -466,7 +492,7 @@
             {
               role: 'tab',
               'aria-selected': String(on),
-              class: 'fc-chip' + (on ? ' on' : ''),
+              class: `fc-chip${on ? ' on' : ''}`,
               onclick: () => {
                 S.view = k;
                 S.open = null;
@@ -489,7 +515,9 @@
   }
 
   function draw() {
-    if (!panel) return;
+    if (!panel) {
+      return;
+    }
     panel.replaceChildren(
       h('h2', {}, '🤝 Friends Court'),
       h(
@@ -520,17 +548,24 @@
         '[id*="friend" i],[class*="friend" i],[aria-label*="friend" i],[title*="friend" i]'
       )
       .forEach((el) => {
-        if (el.closest('[data-fc]')) return;
-        if (getComputedStyle(el).position === 'fixed') el.remove();
+        if (el.closest('[data-fc]')) {
+          return;
+        }
+        if (getComputedStyle(el).position === 'fixed') {
+          el.remove();
+        }
       });
   }
 
   function show() {
-    if (shown) return;
+    if (shown) {
+      return;
+    }
     shown = true;
     let node = bar;
-    while (node.parentElement && node.parentElement !== document.body && !node.nextElementSibling)
+    while (node.parentElement && node.parentElement !== document.body && !node.nextElementSibling) {
       node = node.parentElement;
+    }
     const sibs = [];
     for (let s = node.nextElementSibling; s; s = s.nextElementSibling) {
       if (
@@ -538,8 +573,9 @@
         !s.matches('script,style,link') &&
         s.style.display !== 'none' &&
         getComputedStyle(s).position !== 'fixed'
-      )
+      ) {
         sibs.push(s);
+      }
     }
     if (sibs.length) {
       node.after(panel);
@@ -554,11 +590,15 @@
       const r = bar.getBoundingClientRect();
       panel.style.top = '0';
       panel.style.bottom = '0';
-      if (r.top > innerHeight / 2) panel.style.bottom = innerHeight - r.top + 'px';
-      else panel.style.top = r.bottom + 'px';
+      if (r.top > innerHeight / 2) {
+        panel.style.bottom = `${innerHeight - r.top}px`;
+      } else {
+        panel.style.top = `${r.bottom}px`;
+      }
       let bg = getComputedStyle(document.body).backgroundColor;
-      if (/rgba\(0, 0, 0, 0\)|transparent/.test(bg))
+      if (/rgba\(0, 0, 0, 0\)|transparent/.test(bg)) {
         bg = getComputedStyle(document.documentElement).backgroundColor;
+      }
       panel.style.background = /rgba\(0, 0, 0, 0\)|transparent/.test(bg) ? 'Canvas' : bg;
     }
     [...bar.children].forEach((c) => {
@@ -572,7 +612,9 @@
   }
 
   function hide() {
-    if (!shown) return;
+    if (!shown) {
+      return;
+    }
     shown = false;
     panel.hidden = true;
     hidden.forEach(([s, d]) => {
@@ -585,7 +627,9 @@
 
   function mount() {
     const mess = findTab(/mess\s*court/i);
-    if (!mess) return false;
+    if (!mess) {
+      return false;
+    }
     bar = mess.parentElement;
     const room = findTab(/room\s*court/i);
     const live = [...bar.children].find((c) => ACT.some((a) => c.classList.contains(a)));
@@ -593,8 +637,9 @@
     tab.setAttribute('data-fc', '');
     tab.dataset.fcAct = (live && ACT.find((a) => live.classList.contains(a))) || 'active';
     [...tab.attributes].forEach((a) => {
-      if (/^(on|data-(?!fc)|aria-(controls|current|selected)|id$|href$)/.test(a.name))
+      if (/^(on|data-(?!fc)|aria-(controls|current|selected)|id$|href$)/.test(a.name)) {
         tab.removeAttribute(a.name);
+      }
     });
     tab.setAttribute('role', mess.getAttribute('role') || 'button');
     tab.setAttribute('tabindex', '0');
@@ -606,7 +651,9 @@
         .replace(/mess\s*court/i, 'Friends Court');
     }
     mess.before(tab);
-    if (room && room.parentElement === bar) tab.before(room);
+    if (room && room.parentElement === bar) {
+      tab.before(room);
+    }
     const go = (e) => {
       e.preventDefault();
       e.stopPropagation();
@@ -614,12 +661,16 @@
     };
     tab.addEventListener('click', go);
     tab.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' || e.key === ' ') go(e);
+      if (e.key === 'Enter' || e.key === ' ') {
+        go(e);
+      }
     });
     bar.addEventListener(
       'click',
       (e) => {
-        if (shown && !tab.contains(e.target)) hide();
+        if (shown && !tab.contains(e.target)) {
+          hide();
+        }
       },
       true
     );
@@ -639,25 +690,39 @@
     let n = 0;
     const t = setInterval(() => {
       killOld();
-      if (!tab) mount();
-      if (++n > 40) clearInterval(t);
+      if (!tab) {
+        mount();
+      }
+      if (++n > 40) {
+        clearInterval(t);
+      }
     }, 250);
-    if (S.token)
+    if (S.token) {
       refresh()
         .then(draw)
         .catch(() => {
           logout(true);
           draw();
         });
+    }
     setInterval(async () => {
-      if (!S.me || !shown || !S.open || document.hidden) return;
+      if (!S.me || !shown || !S.open || document.hidden) {
+        return;
+      }
       const before = sig(cur());
-      if (!before || cur().status === 'verdict') return;
+      if (!before || cur().status === 'verdict') {
+        return;
+      }
       await refresh().catch(() => {});
-      if (sig(cur()) !== before) draw();
+      if (sig(cur()) !== before) {
+        draw();
+      }
     }, 6000);
   }
 
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
-  else init();
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
 })();

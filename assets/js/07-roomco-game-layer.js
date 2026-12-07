@@ -10,33 +10,31 @@ const RC = (window.RC = {});
 function dstr(off = 0) {
   const d = new Date();
   d.setDate(d.getDate() + off);
-  return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+  return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
 }
 function weekKey() {
   const d = new Date();
   d.setHours(0, 0, 0, 0);
   d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
-  return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+  return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
 }
-const G = Object.assign(
-  {
-    xp: 0,
-    weekXp: 0,
-    weekKey: '',
-    streak: 0,
-    best: 0,
-    lastPeace: '',
-    c: {},
-    w: {},
-    claimed: [],
-    ach: [],
-    hist: [],
-    tasks: [],
-    lastCase: 0,
-    room: { name: 'Room 214', hostel: 'Hostel H4' },
-  },
-  store.get('game', {})
-);
+const G = {
+  xp: 0,
+  weekXp: 0,
+  weekKey: '',
+  streak: 0,
+  best: 0,
+  lastPeace: '',
+  c: {},
+  w: {},
+  claimed: [],
+  ach: [],
+  hist: [],
+  tasks: [],
+  lastCase: 0,
+  room: { name: 'Room 214', hostel: 'Hostel H4' },
+  ...store.get('game', {}),
+};
 function ensureWeek() {
   const k = weekKey();
   if (G.weekKey !== k) {
@@ -89,7 +87,7 @@ function checkAch() {
       G.ach.push(id);
       save();
       setTimeout(() => {
-        toast('🏆 Achievement unlocked: ' + e + ' ' + n);
+        toast(`🏆 Achievement unlocked: ${e} ${n}`);
         confetti();
         sfx('win');
       }, 500);
@@ -109,14 +107,15 @@ RC.award = (xp, why) => {
   G.xp += xp;
   G.weekXp += xp;
   save();
-  toast('+' + xp + ' XP · ' + why);
+  toast(`+${xp} XP · ${why}`);
   const after = lvl(G.xp);
-  if (after > before)
+  if (after > before) {
     setTimeout(() => {
       confetti();
       sfx('win');
-      toast('⬆️ Level ' + after + ': ' + title(after));
+      toast(`⬆️ Level ${after}: ${title(after)}`);
     }, 800);
+  }
   checkAch();
   RC.paint();
   pushRoom();
@@ -129,11 +128,11 @@ RC.paint = () => {
   $('#stLevel').textContent = l;
   $('#stTitle').textContent = title(l);
   $('#stXp').textContent = G.xp.toLocaleString('en-IN');
-  $('#stBar').style.width = Math.min(100, ((G.xp - lo) / (hi - lo)) * 100) + '%';
-  $('#stNext').textContent = hi - G.xp + ' XP to level ' + (l + 1);
+  $('#stBar').style.width = `${Math.min(100, ((G.xp - lo) / (hi - lo)) * 100)}%`;
+  $('#stNext').textContent = `${hi - G.xp} XP to level ${l + 1}`;
   $('#stStreak').textContent = G.streak;
   $('#stTasks').textContent = G.tasks.filter((t) => t.s === 'pending' || t.s === 'failed').length;
-  $('#stRank').textContent = rk ? '#' + rk : '#–';
+  $('#stRank').textContent = rk ? `#${rk}` : '#–';
   $('#peaceBtn').textContent =
     G.lastPeace === dstr() ? '✅ Aaj ka check-in done' : '🕊️ Aaj jhagda nahi hua';
 };
@@ -147,7 +146,7 @@ $('#peaceBtn').addEventListener('click', () => {
   G.best = Math.max(G.best, G.streak);
   G.lastPeace = dstr();
   RC.bump('peace');
-  RC.award(10 + Math.min(G.streak, 10) * 2, 'Peace streak 🔥 ' + G.streak);
+  RC.award(10 + Math.min(G.streak, 10) * 2, `Peace streak 🔥 ${G.streak}`);
 });
 function addHist(type, t, v) {
   G.hist.unshift({
@@ -165,40 +164,41 @@ function addHist(type, t, v) {
   save();
 }
 RC.onMess = (r) => {
-  addHist('mess', r.headline, r.verdict + ' · ' + r.score + '/10');
+  addHist('mess', r.headline, `${r.verdict} · ${r.score}/10`);
   RC.bump('cases');
   RC.bump('mess');
   RC.award(20, 'Mess case solved');
 };
 RC.onRoom = (r, appeal, stampTxt) => {
   const n = nm();
-  addHist('room', n.a + ' vs ' + n.b + ': ' + r.headline, stampTxt);
+  addHist('room', `${n.a} vs ${n.b}: ${r.headline}`, stampTxt);
   if (appeal) {
     RC.bump('appeals');
     G.tasks = G.tasks.filter((t) => !(t.cid === G.lastCase && t.s === 'pending'));
-  } else RC.bump('cases');
+  } else {
+    RC.bump('cases');
+  }
   RC.bump('room');
   const who = r.faultA > 55 ? n.a : r.faultA < 45 ? n.b : 'Dono';
   const cid = Date.now();
   G.lastCase = cid;
   r.sentences.forEach((s, i) =>
-    G.tasks.unshift({ id: 't' + cid + i, cid, text: s, who, due: cid + 48 * 3600e3, s: 'pending' })
+    G.tasks.unshift({ id: `t${cid}${i}`, cid, text: s, who, due: cid + 48 * 3600e3, s: 'pending' })
   );
   G.tasks = G.tasks.slice(0, 24);
   save();
   RC.award(appeal ? 15 : 30, appeal ? 'High Court appeal' : 'Room case solved');
-  setTimeout(
-    () => toast('📋 ' + r.sentences.length + ' sazas Saza Wheel tracker mein add hui'),
-    1200
-  );
+  setTimeout(() => toast(`📋 ${r.sentences.length} sazas Saza Wheel tracker mein add hui`), 1200);
 };
 /* sazas (tasks from Room Court verdicts) */
 let failTarget = null;
 function fmtLeft(ms) {
-  if (ms <= 0) return 'Deadline khatam';
+  if (ms <= 0) {
+    return 'Deadline khatam';
+  }
   const h = Math.floor(ms / 36e5),
     m = Math.floor((ms % 36e5) / 6e4);
-  return h + 'h ' + m + 'm bache';
+  return `${h}h ${m}m bache`;
 }
 RC.renderTasks = () => {
   const now = Date.now();
@@ -209,11 +209,13 @@ RC.renderTasks = () => {
       ch = true;
     }
   });
-  if (ch) save();
+  if (ch) {
+    save();
+  }
   const L = $('#taskList');
   L.textContent = '';
   const open = G.tasks.filter((t) => t.s === 'pending' || t.s === 'failed').length;
-  $('#taskCount').textContent = open + ' pending · ' + G.tasks.length + ' total';
+  $('#taskCount').textContent = `${open} pending · ${G.tasks.length} total`;
   if (!G.tasks.length) {
     const p = el(
       'p',
@@ -233,15 +235,17 @@ RC.renderTasks = () => {
     .slice()
     .sort((a, b) => order[a.s] - order[b.s])
     .forEach((t) => {
-      const row = el('div', 'task ' + t.s);
+      const row = el('div', `task ${t.s}`);
       const cb = el('input');
       cb.type = 'checkbox';
-      cb.id = 'task-' + t.id;
+      cb.id = `task-${t.id}`;
       cb.checked = t.s === 'done';
       cb.disabled = t.s !== 'pending';
-      cb.setAttribute('aria-label', 'Saza poori hui: ' + t.text);
+      cb.setAttribute('aria-label', `Saza poori hui: ${t.text}`);
       cb.addEventListener('change', () => {
-        if (!cb.checked) return;
+        if (!cb.checked) {
+          return;
+        }
         t.s = 'done';
         save();
         sfx('win');
@@ -253,14 +257,14 @@ RC.renderTasks = () => {
         meta = el('div', 'meta');
       meta.append(el('span', 'badge room', String(t.who).toUpperCase()));
       if (t.s === 'pending') {
-        meta.append(el('span', null, '⏳ ' + fmtLeft(t.due - now)));
+        meta.append(el('span', null, `⏳ ${fmtLeft(t.due - now)}`));
         const f = el('button', 'btn white', '🚩 Skip report karo');
         f.type = 'button';
         f.addEventListener('click', () => {
           t.s = 'failed';
           save();
           sfx('stamp');
-          toast(t.who + ' ne saza skip ki 🚩 Wheel ka time');
+          toast(`${t.who} ne saza skip ki 🚩 Wheel ka time`);
           RC.renderTasks();
         });
         meta.append(f);
@@ -275,8 +279,12 @@ RC.renderTasks = () => {
         });
         meta.append(s);
       }
-      if (t.s === 'done') meta.append(el('span', null, '✅ Poori hui'));
-      if (t.s === 'punished') meta.append(el('span', null, '🎡 Nayi saza: ' + t.pun));
+      if (t.s === 'done') {
+        meta.append(el('span', null, '✅ Poori hui'));
+      }
+      if (t.s === 'punished') {
+        meta.append(el('span', null, `🎡 Nayi saza: ${t.pun}`));
+      }
       body.append(el('p', null, t.text), meta);
       row.append(cb, body);
       L.appendChild(row);
@@ -284,7 +292,9 @@ RC.renderTasks = () => {
   RC.paint();
 };
 setInterval(() => {
-  if (location.hash === '#wheel' && !spinning) RC.renderTasks();
+  if (location.hash === '#wheel' && !spinning) {
+    RC.renderTasks();
+  }
 }, 60000);
 
 /* punishment wheel */
@@ -338,17 +348,23 @@ RC.drawWheel = (a) => {
   x.restore();
 };
 function spin() {
-  if (spinning) return;
+  if (spinning) {
+    return;
+  }
   spinning = true;
   $('#spinBtn').disabled = true;
   $('#wheelResult').hidden = true;
-  if (location.hash !== '#wheel') location.hash = '#wheel';
+  if (location.hash !== '#wheel') {
+    location.hash = '#wheel';
+  }
   const n = PUN.length,
     seg = (2 * Math.PI) / n,
     idx = Math.floor(Math.random() * n),
     start = RC.angle;
   let target = -Math.PI / 2 - (idx * seg + seg / 2);
-  while (target < start + 12 * Math.PI) target += 2 * Math.PI;
+  while (target < start + 12 * Math.PI) {
+    target += 2 * Math.PI;
+  }
   const dur = reduced ? 300 : 4200,
     t0 = performance.now();
   let last = -1;
@@ -364,8 +380,11 @@ function spin() {
       last = s;
       sfx('tick');
     }
-    if (k < 1) requestAnimationFrame(f);
-    else landed(idx);
+    if (k < 1) {
+      requestAnimationFrame(f);
+    } else {
+      landed(idx);
+    }
   })(t0);
 }
 function landed(idx) {
@@ -377,7 +396,7 @@ function landed(idx) {
   if (t) {
     t.s = 'punished';
     t.pun = p[0];
-    forWho = t.who + ' ki nayi saza 😈';
+    forWho = `${t.who} ki nayi saza 😈`;
     if (G.streak) {
       G.streak = 0;
       setTimeout(() => toast('Saza skip = peace streak toot gaya 💔'), 1600);
@@ -406,7 +425,7 @@ const slug = (s) =>
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '')
     .slice(0, 60) || 'room';
-const roomId = () => slug(G.room.hostel + '-' + G.room.name);
+const roomId = () => slug(`${G.room.hostel}-${G.room.name}`);
 function myDoc() {
   return {
     name: G.room.name,
@@ -424,25 +443,28 @@ let apiRooms = false;
 function pushRoom() {
   clearTimeout(pushT);
   pushT = setTimeout(() => {
-    if (!G.room.set) return;
-    if (db)
+    if (!G.room.set) {
+      return;
+    }
+    if (db) {
       db.collection('rooms')
         .doc(roomId())
         .set(myDoc())
         .catch(() => {});
-    else if (apiRooms)
+    } else if (apiRooms) {
       fetch('/api/rooms', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(Object.assign({ id: roomId() }, myDoc())),
+        body: JSON.stringify({ id: roomId(), ...myDoc() }),
       }).catch(() => {});
+    }
   }, 1200);
 }
 function rows(mode) {
   const wk = weekKey(),
     map = new Map();
   lbDocs.forEach((d) => map.set(d.id, d));
-  map.set(roomId(), Object.assign({ id: roomId() }, myDoc()));
+  map.set(roomId(), { id: roomId(), ...myDoc() });
   let list = [...map.values()].map((d) => ({
     id: String(d.id),
     name: String(d.name || 'Room').slice(0, 24),
@@ -451,8 +473,9 @@ function rows(mode) {
     xp: Math.max(0, Number(d.xp) || 0),
     wxp: d.week === wk ? Math.max(0, Number(d.weekXp) || 0) : 0,
   }));
-  if (mode === 'mine')
+  if (mode === 'mine') {
     list = list.filter((d) => d.hostel.toLowerCase() === G.room.hostel.toLowerCase());
+  }
   const key = mode === 'all' ? 'xp' : 'wxp';
   list.sort((a, b) => b[key] - a[key] || b.xp - a.xp);
   return { list, key };
@@ -468,15 +491,15 @@ RC.renderLB = () => {
   L.textContent = '';
   list.slice(0, 30).forEach((d, i) => {
     const me = d.id === roomId();
-    const r = el('div', 'lb-row' + (me ? ' me' : ''));
+    const r = el('div', `lb-row${me ? ' me' : ''}`);
     const mid = el('div');
     mid.style.minWidth = '0';
     mid.append(el('b', null, d.name + (me ? ' (tum)' : '')), el('small', null, d.hostel));
     r.append(
-      el('div', 'lb-rank', ['🥇', '🥈', '🥉'][i] || '#' + (i + 1)),
+      el('div', 'lb-rank', ['🥇', '🥈', '🥉'][i] || `#${i + 1}`),
       mid,
-      el('small', null, '🔥 ' + d.streak),
-      el('div', 'lb-xp', d[key].toLocaleString('en-IN') + ' XP')
+      el('small', null, `🔥 ${d.streak}`),
+      el('div', 'lb-xp', `${d[key].toLocaleString('en-IN')} XP`)
     );
     L.appendChild(r);
   });
@@ -508,7 +531,7 @@ $$('[data-lb]').forEach((b) =>
           .limit(100)
           .onSnapshot(
             (s) => {
-              lbDocs = s.docs.map((x) => Object.assign({}, x.data() || {}, { id: x.id }));
+              lbDocs = s.docs.map((x) => ({ ...(x.data() || {}), id: x.id }));
               RC.renderLB();
               RC.paint();
             },
@@ -517,12 +540,18 @@ $$('[data-lb]').forEach((b) =>
       } catch (e) {}
       return;
     }
-    if (!onWeb) return;
+    if (!onWeb) {
+      return;
+    }
     try {
       const r = await fetch('/api/rooms');
-      if (!r.ok) return;
+      if (!r.ok) {
+        return;
+      }
       const j = await r.json();
-      if (!j.configured) return;
+      if (!j.configured) {
+        return;
+      }
     } catch (e) {
       return;
     }
@@ -553,30 +582,31 @@ RC.renderMe = () => {
       cl = G.claimed.includes(k);
     const box = el('div', 'ch'),
       top = el('div', 'ch-top');
-    top.append(el('span', null, label), el('span', null, v + '/' + goal));
+    top.append(el('span', null, label), el('span', null, `${v}/${goal}`));
     const bar = el('div', 'xpbar'),
       fill = el('i');
-    fill.style.width = (v / goal) * 100 + '%';
+    fill.style.width = `${(v / goal) * 100}%`;
     bar.appendChild(fill);
     box.append(top, bar);
     if (dn) {
       const b = el(
         'button',
-        'btn sm ' + (cl ? 'white' : 'lime'),
-        cl ? '✅ Claimed' : '🎁 Claim +' + rw + ' XP'
+        `btn sm ${cl ? 'white' : 'lime'}`,
+        cl ? '✅ Claimed' : `🎁 Claim +${rw} XP`
       );
       b.type = 'button';
       b.disabled = cl;
-      if (!cl)
+      if (!cl) {
         b.addEventListener('click', () => {
           G.claimed.push(k);
           save();
-          RC.award(rw, 'Challenge done: ' + label);
+          RC.award(rw, `Challenge done: ${label}`);
           RC.renderMe();
         });
+      }
       box.appendChild(b);
     } else {
-      const s = el('small', null, 'Reward: +' + rw + ' XP');
+      const s = el('small', null, `Reward: +${rw} XP`);
       s.style.fontWeight = '700';
       s.style.color = 'var(--muted)';
       box.appendChild(s);
@@ -587,11 +617,11 @@ RC.renderMe = () => {
   A.textContent = '';
   ACH.forEach(([id, e, n, d]) => {
     const on = G.ach.includes(id),
-      t = el('div', 'bt' + (on ? '' : ' locked'));
-    t.append(el('span', 'e', e), el('b', null, n), el('small', null, on ? d : '🔒 ' + d));
+      t = el('div', `bt${on ? '' : ' locked'}`);
+    t.append(el('span', 'e', e), el('b', null, n), el('small', null, on ? d : `🔒 ${d}`));
     A.appendChild(t);
   });
-  $('#achCount').textContent = G.ach.length + '/' + ACH.length + ' unlocked';
+  $('#achCount').textContent = `${G.ach.length}/${ACH.length} unlocked`;
   const H = $('#histList');
   H.textContent = '';
   if (!G.hist.length) {
@@ -603,8 +633,8 @@ RC.renderMe = () => {
   G.hist.forEach((h) => {
     const r = el('div', 'row'),
       l = el('span');
-    l.append(el('span', 'badge ' + h.type, h.type === 'mess' ? 'MESS' : 'ROOM'), ' ' + h.t);
-    const s = el('small', null, h.v + ' · ' + h.d);
+    l.append(el('span', `badge ${h.type}`, h.type === 'mess' ? 'MESS' : 'ROOM'), ` ${h.t}`);
+    const s = el('small', null, `${h.v} · ${h.d}`);
     s.style.flexShrink = '0';
     s.style.fontWeight = '700';
     r.append(l, s);

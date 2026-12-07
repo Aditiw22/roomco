@@ -9,7 +9,7 @@ const sign = (body) => crypto.createHmac('sha256', SECRET).update(body).digest('
 const makeToken = (payload) => {
   const raw = typeof payload === 'string' ? payload : JSON.stringify(payload);
   const body = Buffer.from(raw).toString('base64url');
-  return body + '.' + sign(body);
+  return `${body}.${sign(body)}`;
 };
 const check = async (token, secret = SECRET) => verifyToken(token, secret, Date.now());
 
@@ -21,28 +21,38 @@ const apiMatches = () =>
   ));
 
 test('signed token whose body is not JSON is rejected', async (t) => {
-  if (!(await apiMatches())) return t.skip('verifyToken signature differs');
+  if (!(await apiMatches())) {
+    return t.skip('verifyToken signature differs');
+  }
   assert.strictEqual(await check(makeToken('this is not json')), null);
 });
 
 test('signed token with an invalid username is rejected', async (t) => {
-  if (!(await apiMatches())) return t.skip('verifyToken signature differs');
+  if (!(await apiMatches())) {
+    return t.skip('verifyToken signature differs');
+  }
   assert.strictEqual(await check(makeToken({ u: 'bad name!', exp: Date.now() + 60000 })), null);
 });
 
 test('expired token is rejected', async (t) => {
-  if (!(await apiMatches())) return t.skip('verifyToken signature differs');
+  if (!(await apiMatches())) {
+    return t.skip('verifyToken signature differs');
+  }
   assert.strictEqual(await check(makeToken({ u: 'alice', exp: Date.now() - 1000 })), null);
 });
 
 test('token without a signature is rejected', async (t) => {
-  if (!(await apiMatches())) return t.skip('verifyToken signature differs');
+  if (!(await apiMatches())) {
+    return t.skip('verifyToken signature differs');
+  }
   assert.strictEqual(await check('onlybody'), null);
   assert.strictEqual(await check('onlybody.'), null);
 });
 
 test('token signed with a different secret is rejected', async (t) => {
-  if (!(await apiMatches())) return t.skip('verifyToken signature differs');
+  if (!(await apiMatches())) {
+    return t.skip('verifyToken signature differs');
+  }
   const token = makeToken({ u: 'alice', exp: Date.now() + 60000 });
   assert.strictEqual(await check(token, 'another-secret'), null);
 });

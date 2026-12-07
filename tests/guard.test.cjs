@@ -14,11 +14,15 @@ test('sanitize rejects non-strings', () => {
 });
 test('rateLimit blocks after limit', () => {
   _hits.clear();
-  for (let i = 0; i < 3; i++) assert.ok(rateLimit('1.1.1.1', 3, 1000, 0));
+  for (let i = 0; i < 3; i++) {
+    assert.ok(rateLimit('1.1.1.1', 3, 1000, 0));
+  }
   assert.ok(!rateLimit('1.1.1.1', 3, 1000, 0));
 });
 test('rateLimit resets after window', () => {
   _hits.clear();
-  for (let i = 0; i < 4; i++) rateLimit('2.2.2.2', 3, 1000, 0);
+  for (let i = 0; i < 4; i++) {
+    rateLimit('2.2.2.2', 3, 1000, 0);
+  }
   assert.ok(rateLimit('2.2.2.2', 3, 1000, 5000));
 });

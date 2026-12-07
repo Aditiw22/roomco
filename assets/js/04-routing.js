@@ -9,11 +9,13 @@
 const views = ['home', 'mess', 'room', 'wheel', 'ranks', 'me'];
 function route() {
   let h = (location.hash || '#home').slice(1);
-  if (h === 'docket') h = 'ranks';
+  if (h === 'docket') {
+    h = 'ranks';
+  }
   const v = views.includes(h) ? h : 'home';
-  $$('.view').forEach((s) => s.classList.toggle('show', s.id === 'view-' + v));
+  $$('.view').forEach((s) => s.classList.toggle('show', s.id === `view-${v}`));
   $$('.tab').forEach((t) => t.toggleAttribute('aria-current', false));
-  const cur = $('.tab[data-tab="' + v + '"]');
+  const cur = $(`.tab[data-tab="${v}"]`);
   if (cur) {
     cur.setAttribute('aria-current', 'page');
     cur.scrollIntoView({ block: 'nearest', inline: 'nearest' });
@@ -30,7 +32,9 @@ function route() {
     RC.renderTasks();
     RC.drawWheel(RC.angle);
   }
-  if (v === 'me') RC.renderMe();
+  if (v === 'me') {
+    RC.renderMe();
+  }
   window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' });
 }
 addEventListener('hashchange', route);
@@ -53,12 +57,14 @@ $$('.sticker').forEach((el) => {
     sfx('pop');
   });
   el.addEventListener('pointermove', (e) => {
-    if (!drag) return;
+    if (!drag) {
+      return;
+    }
     const p = el.parentElement.getBoundingClientRect();
     const nx = Math.max(0, Math.min(p.width - el.offsetWidth, ox + e.clientX - sx)),
       ny = Math.max(0, Math.min(p.height - el.offsetHeight, oy + e.clientY - sy));
-    el.style.left = nx + 'px';
-    el.style.top = ny + 'px';
+    el.style.left = `${nx}px`;
+    el.style.top = `${ny}px`;
   });
   const end = () => {
     drag = false;
@@ -88,11 +94,11 @@ $('#gavel').addEventListener('click', () => {
   void $('.hero').offsetWidth;
   $('.hero').classList.add('shake');
   $('#orderCount').textContent =
-    orderLines[Math.min(bangs - 1, orderLines.length - 1)] + '  ×' + bangs;
+    `${orderLines[Math.min(bangs - 1, orderLines.length - 1)]}  ×${bangs}`;
   if (bangs % 10 === 0) {
     confetti();
     sfx('win');
-    toast(bangs + ' baar gavel?! Tum judge banne layak ho 👨‍⚖️');
+    toast(`${bangs} baar gavel?! Tum judge banne layak ho 👨‍⚖️`);
   }
   RC.bump('gavel');
 });
@@ -193,24 +199,32 @@ function playLeak() {
   scr.textContent = '';
   $('#gcTitle').textContent = L.t;
   $('#gcAv').textContent = L.av;
-  $('#gcSub').textContent = 'GC leak #' + (li + 1) + ' · ' + (20 + li * 7) + ' members';
+  $('#gcSub').textContent = `GC leak #${li + 1} · ${20 + li * 7} members`;
   $$('.gc-reacts .react span').forEach(
     (s) => (s.textContent = String(Math.floor(Math.random() * 40) + 3))
   );
   let i = 0;
   (function next() {
-    if (run !== gcRun || i >= L.m.length) return;
+    if (run !== gcRun || i >= L.m.length) {
+      return;
+    }
     const [who, txt, side] = L.m[i++];
     const ty = el('div', 'typing');
     ty.innerHTML = '<i></i><i></i><i></i>';
-    if (side === 'r') ty.style.alignSelf = 'flex-end';
+    if (side === 'r') {
+      ty.style.alignSelf = 'flex-end';
+    }
     scr.appendChild(ty);
     setTimeout(
       () => {
-        if (run !== gcRun) return;
+        if (run !== gcRun) {
+          return;
+        }
         ty.remove();
-        const m = el('div', 'msg ' + (side || 'l'));
-        if (side !== 'r') m.appendChild(el('small', null, who));
+        const m = el('div', `msg ${side || 'l'}`);
+        if (side !== 'r') {
+          m.appendChild(el('small', null, who));
+        }
         m.append(txt);
         scr.appendChild(m);
         sfx('tick');
@@ -223,7 +237,9 @@ function playLeak() {
 $('#gcNext').addEventListener('click', () => {
   sfx('pop');
   playLeak();
-  if (window.RC) RC.bump('leaks');
+  if (window.RC) {
+    RC.bump('leaks');
+  }
 });
 $$('.gc-reacts .react').forEach((b) =>
   b.addEventListener('click', () => {
@@ -232,8 +248,8 @@ $$('.gc-reacts .react').forEach((b) =>
     sfx('pop');
     const r = b.getBoundingClientRect(),
       f = el('span', 'floaty', b.dataset.r);
-    f.style.left = r.left + r.width / 2 - 14 + 'px';
-    f.style.top = r.top - 10 + 'px';
+    f.style.left = `${r.left + r.width / 2 - 14}px`;
+    f.style.top = `${r.top - 10}px`;
     document.body.appendChild(f);
     setTimeout(() => f.remove(), 1000);
   })
@@ -273,21 +289,17 @@ const seed = [
     ex: true,
   },
 ];
-let docket = store.get('docket', null) || seed.slice();
+const docket = store.get('docket', null) || seed.slice();
 function saveDocket() {
   store.set('docket', docket);
 }
 function addDocket(item) {
-  docket.unshift(
-    Object.assign(
-      {
-        id: 'c' + Date.now(),
-        date: new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }),
-        react: { skull: 0, sob: 0, fire: 0 },
-      },
-      item
-    )
-  );
+  docket.unshift({
+    id: `c${Date.now()}`,
+    date: new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }),
+    react: { skull: 0, sob: 0, fire: 0 },
+    ...item,
+  });
   saveDocket();
   toast('Wall of Shame pe chipka diya 💀');
   sfx('stamp');
@@ -304,8 +316,12 @@ $$('#filters .chip').forEach((b) =>
 );
 function el(tag, cls, txt) {
   const e = document.createElement(tag);
-  if (cls) e.className = cls;
-  if (txt != null) e.textContent = txt;
+  if (cls) {
+    e.className = cls;
+  }
+  if (txt != null) {
+    e.textContent = txt;
+  }
   return e;
 }
 function renderDocket() {
@@ -325,7 +341,7 @@ function renderDocket() {
     const c = el('article', 'card d-card');
     const meta = el('div', 'd-meta');
     meta.append(
-      el('span', 'badge ' + d.type, d.type === 'mess' ? 'MESS' : 'ROOM'),
+      el('span', `badge ${d.type}`, d.type === 'mess' ? 'MESS' : 'ROOM'),
       el('span', null, d.ex ? 'Example case' : d.date)
     );
     const reacts = el('div', 'reacts');
@@ -336,7 +352,7 @@ function renderDocket() {
     ].forEach(([k, emo]) => {
       const b = el('button', 'react');
       b.type = 'button';
-      b.setAttribute('aria-label', k + ' reaction');
+      b.setAttribute('aria-label', `${k} reaction`);
       const n = el('span', null, String(d.react[k] || 0));
       b.append(emo, n);
       b.addEventListener('click', () => {
@@ -366,7 +382,7 @@ function renderMini() {
   docket.slice(0, 4).forEach((d) => {
     const r = el('div', 'row');
     const v = (d.verdict || '').split('·')[0].trim();
-    const b = el('span', 'badge ' + d.type, v || d.type);
+    const b = el('span', `badge ${d.type}`, v || d.type);
     r.append(el('span', null, d.head), b);
     m.appendChild(r);
   });

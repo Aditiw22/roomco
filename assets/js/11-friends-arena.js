@@ -37,8 +37,11 @@
   }
   const store = (k, v) => {
     try {
-      if (v == null) localStorage.removeItem(k);
-      else localStorage.setItem(k, v);
+      if (v == null) {
+        localStorage.removeItem(k);
+      } else {
+        localStorage.setItem(k, v);
+      }
     } catch (e) {
       /* ignore */
     }
@@ -49,22 +52,33 @@
   function h(tag, attrs, ...kids) {
     const e = document.createElement(tag);
     for (const [n, v] of Object.entries(attrs || {})) {
-      if (v == null || v === false) continue;
-      if (n === 'class') e.className = v;
-      else if (n === 'text') e.textContent = v;
-      else if (n.startsWith('on')) e.addEventListener(n.slice(2), v);
-      else e.setAttribute(n, v === true ? '' : v);
+      if (v == null || v === false) {
+        continue;
+      }
+      if (n === 'class') {
+        e.className = v;
+      } else if (n === 'text') {
+        e.textContent = v;
+      } else if (n.startsWith('on')) {
+        e.addEventListener(n.slice(2), v);
+      } else {
+        e.setAttribute(n, v === true ? '' : v);
+      }
     }
     for (const c of kids.flat()) {
-      if (c == null || c === false) continue;
+      if (c == null || c === false) {
+        continue;
+      }
       e.append(c.nodeType ? c : document.createTextNode(String(c)));
     }
     return e;
   }
   const btn = (label, fn, cls) =>
-    h('button', { class: 'fa-btn ' + (cls || ''), type: 'button', onclick: fn, text: label });
+    h('button', { class: `fa-btn ${cls || ''}`, type: 'button', onclick: fn, text: label });
   const field = (label, el) => {
-    if (!el.id) el.id = 'fa-f' + ++uid;
+    if (!el.id) {
+      el.id = `fa-f${++uid}`;
+    }
     return h('div', { class: 'fa-field' }, h('label', { for: el.id, text: label }), el);
   };
 
@@ -75,15 +89,17 @@
       body: JSON.stringify({ action, token: S.token, ...data }),
     });
     const j = await r.json().catch(() => ({}));
-    if (r.status === 401 && S.token && action !== 'login' && action !== 'register')
+    if (r.status === 401 && S.token && action !== 'login' && action !== 'register') {
       logout('Session expired. Please log in again.');
-    if (!r.ok)
+    }
+    if (!r.ok) {
       throw new Error(
         j.message ||
           (r.status === 404
             ? 'Friends Court API is not deployed yet.'
             : 'Something went wrong. Try again.')
       );
+    }
     return j;
   }
   function applySnap(j) {
@@ -119,11 +135,14 @@
         S.tab = 'cases';
       }
       S.msg = j.busy ? 'The judge is already working on it…' : '';
-      if (action === 'friend_request')
+      if (action === 'friend_request') {
         S.msg = '✅ Done! Request sent (or added instantly if they had asked you).';
-      if (action === 'case_file') S.draftTo = '';
+      }
+      if (action === 'case_file') {
+        S.draftTo = '';
+      }
     } catch (e) {
-      S.msg = '⚠️ ' + e.message;
+      S.msg = `⚠️ ${e.message}`;
     }
     render();
   }
@@ -160,7 +179,7 @@
         await refresh();
         S.msg = '';
       } catch (e) {
-        S.msg = '⚠️ ' + e.message;
+        S.msg = `⚠️ ${e.message}`;
       }
       render();
     };
@@ -211,7 +230,7 @@
       h(
         'div',
         { class: 'fa-item' },
-        h('strong', { text: '@' + u }),
+        h('strong', { text: `@${u}` }),
         h('span', { class: 'fa-row' }, b)
       );
     return h(
@@ -245,7 +264,7 @@
               }),
               btn(
                 'Remove',
-                () => confirm('Remove @' + u + '?') && act('friend_remove', { who: u }),
+                () => confirm(`Remove @${u}?`) && act('friend_remove', { who: u }),
                 'fa-alt'
               )
             )
@@ -258,15 +277,16 @@
   }
 
   function viewFile() {
-    if (!S.friends.length)
+    if (!S.friends.length) {
       return h('p', {
         class: 'fa-sub',
         text: 'Add at least one friend first (Friends tab). You can only file cases against friends.',
       });
+    }
     const to = h(
       'select',
       {},
-      S.friends.map((u) => h('option', { value: u, selected: u === S.draftTo, text: '@' + u }))
+      S.friends.map((u) => h('option', { value: u, selected: u === S.draftTo, text: `@${u}` }))
     );
     const cat = h(
       'select',
@@ -318,14 +338,17 @@
   function viewCases() {
     if (S.openId) {
       const c = S.cases.find((x) => x.id === S.openId);
-      if (c) return viewCase(c);
+      if (c) {
+        return viewCase(c);
+      }
       S.openId = null;
     }
-    if (!S.cases.length)
+    if (!S.cases.length) {
       return h('p', {
         class: 'fa-sub',
         text: 'No cases yet. Add a friend, then file your first case.',
       });
+    }
     return h(
       'div',
       { class: 'fa-list' },
@@ -347,7 +370,7 @@
             h('small', { text: `@${c.plaintiff} vs @${c.defendant} · ${c.category}` })
           ),
           h('span', {
-            class: 'fa-chip' + (myTurn(c) ? ' fa-hot' : ''),
+            class: `fa-chip${myTurn(c) ? ' fa-hot' : ''}`,
             text: myTurn(c) ? 'Your turn' : STATUS[c.status],
           })
         )
@@ -379,16 +402,17 @@
       }),
       h('h3', { text: c.title }),
       h('p', { class: 'fa-sub', text: `${c.category} · @${c.plaintiff} vs @${c.defendant}` }),
-      side(`📣 @${c.plaintiff} (plaintiff)`, c.story, c.want ? 'Wants: ' + c.want : '')
+      side(`📣 @${c.plaintiff} (plaintiff)`, c.story, c.want ? `Wants: ${c.want}` : '')
     );
-    if (c.defStory)
+    if (c.defStory) {
       out.push(
         side(
           `🛡️ @${c.defendant} (defense)`,
           c.defStory,
-          c.defCounter ? 'Counter-ask: ' + c.defCounter : ''
+          c.defCounter ? `Counter-ask: ${c.defCounter}` : ''
         )
       );
+    }
 
     if (c.status === 'awaiting_defense') {
       if (me === 'd') {
@@ -472,7 +496,7 @@
             h('small', {
               text:
                 r === me
-                  ? 'Your answer: ' + (c.answers[r] || '')
+                  ? `Your answer: ${c.answers[r] || ''}`
                   : c.answered[r]
                     ? '✅ Answered'
                     : '⏳ Waiting for the answer',
@@ -499,11 +523,11 @@
       });
       const pa = h('span', { class: 'fa-a' }),
         pb = h('span', { class: 'fa-b' });
-      pa.style.width = v.pBlame + '%';
-      pb.style.width = v.dBlame + '%';
+      pa.style.width = `${v.pBlame}%`;
+      pb.style.width = `${v.dBlame}%`;
       bar.append(pa, pb);
       const share = () => {
-        const t = `⚖️ Friends Court: ${v.title}\n@${c.plaintiff} ${v.pBlame}% vs @${c.defendant} ${v.dBlame}%\n${v.ruling}${c.saza ? '\nSaza: ' + c.saza.task : ''}`;
+        const t = `⚖️ Friends Court: ${v.title}\n@${c.plaintiff} ${v.pBlame}% vs @${c.defendant} ${v.dBlame}%\n${v.ruling}${c.saza ? `\nSaza: ${c.saza.task}` : ''}`;
         (navigator.clipboard
           ? navigator.clipboard.writeText(t)
           : Promise.reject(new Error('no clipboard'))
@@ -518,7 +542,7 @@
         h(
           'div',
           { class: 'fa-verdict' },
-          h('h4', { text: '🔨 ' + v.title }),
+          h('h4', { text: `🔨 ${v.title}` }),
           h('p', { text: v.summary }),
           v.refused
             ? null
@@ -537,7 +561,7 @@
               )
             : null,
           v.ruling ? h('p', {}, h('strong', { text: 'Ruling: ' }), v.ruling) : null,
-          v.roast ? h('p', { class: 'fa-roast', text: '🔥 ' + v.roast }) : null,
+          v.roast ? h('p', { class: 'fa-roast', text: `🔥 ${v.roast}` }) : null,
           v.advice ? h('p', {}, h('strong', { text: 'Judge advises: ' }), v.advice) : null,
           v.offline ? h('small', { text: 'Fallback verdict: the AI judge was unavailable.' }) : null
         )
@@ -554,18 +578,20 @@
             'div',
             { class: 'fa-saza' },
             h('strong', {
-              text:
-                '⛓️ Saza for ' +
-                (s.for === 'both'
+              text: `⛓️ Saza for ${
+                s.for === 'both'
                   ? 'both of you'
-                  : '@' + (s.for === 'plaintiff' ? c.plaintiff : c.defendant)),
+                  : `@${s.for === 'plaintiff' ? c.plaintiff : c.defendant}`
+              }`,
             }),
             h('p', { text: s.task }),
             h('small', {
               text: done
                 ? '✅ Completed'
-                : 'Due ' +
-                  new Date(s.due).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }),
+                : `Due ${new Date(s.due).toLocaleString([], {
+                    dateStyle: 'medium',
+                    timeStyle: 'short',
+                  })}`,
             }),
             mine && !s.doneBy.includes(me)
               ? btn('Mark my saza done', () => act('case_saza_done', { id: c.id }))
@@ -603,8 +629,9 @@
             )
           )
         );
-      } else if (c.appeal)
+      } else if (c.appeal) {
         out.push(h('p', { class: 'fa-sub', text: `🔁 The appeal by @${c.appeal.by} was heard.` }));
+      }
     }
     return h('div', { class: 'fa-case' }, out);
   }
@@ -676,19 +703,27 @@
       class: 'fa-overlay',
       hidden: true,
       onclick: (e) => {
-        if (e.target === overlay) close();
+        if (e.target === overlay) {
+          close();
+        }
       },
     },
     panel
   );
 
   overlay.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') return close();
-    if (e.key !== 'Tab') return;
+    if (e.key === 'Escape') {
+      return close();
+    }
+    if (e.key !== 'Tab') {
+      return;
+    }
     const f = [...panel.querySelectorAll('button,input,select,textarea,summary')].filter(
       (x) => !x.disabled && x.offsetParent !== null
     );
-    if (!f.length) return;
+    if (!f.length) {
+      return;
+    }
     const first = f[0],
       last = f[f.length - 1];
     if (e.shiftKey && document.activeElement === first) {
@@ -710,7 +745,7 @@
   }
   function render() {
     body.replaceChildren();
-    userChip.textContent = S.token ? '@' + S.me : '';
+    userChip.textContent = S.token ? `@${S.me}` : '';
     logoutBtn.hidden = !S.token;
     tabs.hidden = !S.token;
     tabBtns.forEach(([k, b]) => b.setAttribute('aria-current', S.tab === k ? 'page' : 'false'));
@@ -731,16 +766,19 @@
     overlay.hidden = false;
     document.body.classList.add('fa-lock');
     render();
-    if (S.token)
+    if (S.token) {
       refresh()
         .then(render)
         .catch(() => {});
+    }
     closeBtn.focus();
   }
   function close() {
     overlay.hidden = true;
     document.body.classList.remove('fa-lock');
-    if (lastFocus && lastFocus.focus) lastFocus.focus();
+    if (lastFocus && lastFocus.focus) {
+      lastFocus.focus();
+    }
   }
 
   async function tick() {
@@ -756,8 +794,11 @@
           const ae = document.activeElement;
           const typing =
             !overlay.hidden && body.contains(ae) && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName);
-          if (!overlay.hidden && !typing) render();
-          else badge();
+          if (!overlay.hidden && !typing) {
+            render();
+          } else {
+            badge();
+          }
         }
       } catch (e) {
         /* ignore polling errors */
@@ -767,9 +808,10 @@
   }
 
   document.body.append(launcher, overlay);
-  if (S.token)
+  if (S.token) {
     refresh()
       .then(badge)
       .catch(() => {});
+  }
   setTimeout(tick, 8000);
 })();

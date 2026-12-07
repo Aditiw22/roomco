@@ -15,7 +15,9 @@ function mkRes() {
   res.send = (b) => ((res.body = b), (res.ended = true), res);
   res.write = () => true;
   res.end = (b) => {
-    if (b !== undefined) res.body = b;
+    if (b !== undefined) {
+      res.body = b;
+    }
     res.ended = true;
     return res;
   };
@@ -34,8 +36,12 @@ function mkReq(method, body) {
     socket: { remoteAddress: ip },
     connection: { remoteAddress: ip },
     on(ev, cb) {
-      if (ev === 'data') setImmediate(() => cb(Buffer.from(JSON.stringify(body || {}))));
-      if (ev === 'end') setTimeout(cb, 5);
+      if (ev === 'data') {
+        setImmediate(() => cb(Buffer.from(JSON.stringify(body || {}))));
+      }
+      if (ev === 'end') {
+        setTimeout(cb, 5);
+      }
       return this;
     },
   };
@@ -64,7 +70,9 @@ const good = {
 function stub(mode) {
   return async (url) => {
     const u = String(url);
-    if (mode === 'throw') throw new Error('network down');
+    if (mode === 'throw') {
+      throw new Error('network down');
+    }
     if (/\/models(\?|$)/.test(u) && !/generateContent/.test(u)) {
       return reply(200, {
         models: [
@@ -72,11 +80,18 @@ function stub(mode) {
         ],
       });
     }
-    if (mode === '429') return reply(429, { error: { message: 'quota' } });
-    if (mode === '500') return reply(500, { error: { message: 'boom' } });
-    if (mode === 'badjson')
+    if (mode === '429') {
+      return reply(429, { error: { message: 'quota' } });
+    }
+    if (mode === '500') {
+      return reply(500, { error: { message: 'boom' } });
+    }
+    if (mode === 'badjson') {
       return reply(200, { candidates: [{ content: { parts: [{ text: 'not json at all' }] } }] });
-    if (mode === 'empty') return reply(200, { candidates: [] });
+    }
+    if (mode === 'empty') {
+      return reply(200, { candidates: [] });
+    }
     return reply(200, good);
   };
 }
@@ -116,25 +131,35 @@ test('judge handler returns well-formed HTTP responses across success and failur
   let wellFormed = 0;
   try {
     for (const key of ['test-key', '']) {
-      if (key) process.env.GEMINI_API_KEY = key;
-      else delete process.env.GEMINI_API_KEY;
+      if (key) {
+        process.env.GEMINI_API_KEY = key;
+      } else {
+        delete process.env.GEMINI_API_KEY;
+      }
       for (const mode of ['ok', '429', '500', 'throw', 'badjson', 'empty']) {
         global.fetch = stub(mode);
         for (const body of bodies) {
           const res = await call(handler, 'POST', body);
-          if (res && res.statusCode >= 100 && res.statusCode < 600) wellFormed += 1;
+          if (res && res.statusCode >= 100 && res.statusCode < 600) {
+            wellFormed += 1;
+          }
         }
       }
     }
     global.fetch = stub('ok');
     for (const method of ['GET', 'OPTIONS', 'DELETE', 'PUT']) {
       const res = await call(handler, method);
-      if (res && res.statusCode >= 100 && res.statusCode < 600) wellFormed += 1;
+      if (res && res.statusCode >= 100 && res.statusCode < 600) {
+        wellFormed += 1;
+      }
     }
   } finally {
     global.fetch = realFetch;
-    if (realKey === undefined) delete process.env.GEMINI_API_KEY;
-    else process.env.GEMINI_API_KEY = realKey;
+    if (realKey === undefined) {
+      delete process.env.GEMINI_API_KEY;
+    } else {
+      process.env.GEMINI_API_KEY = realKey;
+    }
   }
   assert.ok(wellFormed > 20, `expected many well-formed responses, got ${wellFormed}`);
 });

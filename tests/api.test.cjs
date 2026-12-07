@@ -53,7 +53,9 @@ test('judge endpoint rejects oversized POSTs before calling the model', async (t
   } catch (e) {
     handler = null;
   }
-  if (typeof handler !== 'function') return t.skip('handler is not loadable as CommonJS here');
+  if (typeof handler !== 'function') {
+    return t.skip('handler is not loadable as CommonJS here');
+  }
   _hits.clear();
   const res = mockRes();
   await handler(

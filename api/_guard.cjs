@@ -2,7 +2,9 @@
 const hits = new Map();
 
 function sanitize(input, max = 1000) {
-  if (typeof input !== 'string') return '';
+  if (typeof input !== 'string') {
+    return '';
+  }
   return (
     input
       // eslint-disable-next-line no-control-regex -- intentional: strip control characters from untrusted input
@@ -75,7 +77,9 @@ function sanitizeDeep(value, options = {}, depth = 0) {
     maxKeys: 50,
     ...options,
   };
-  if (!o.state) o.state = { images: 0 };
+  if (!o.state) {
+    o.state = { images: 0 };
+  }
   if (typeof value === 'string') {
     const looksLikeImage =
       value.length <= o.maxImage &&
@@ -87,15 +91,24 @@ function sanitizeDeep(value, options = {}, depth = 0) {
     }
     return cleanText(value, o.maxString);
   }
-  if (typeof value === 'number') return Number.isFinite(value) ? value : 0;
-  if (typeof value === 'boolean' || value === null) return value;
-  if (depth >= o.maxDepth) return null;
-  if (Array.isArray(value))
+  if (typeof value === 'number') {
+    return Number.isFinite(value) ? value : 0;
+  }
+  if (typeof value === 'boolean' || value === null) {
+    return value;
+  }
+  if (depth >= o.maxDepth) {
+    return null;
+  }
+  if (Array.isArray(value)) {
     return value.slice(0, o.maxItems).map((v) => sanitizeDeep(v, o, depth + 1));
+  }
   if (value && typeof value === 'object') {
     const out = {};
     for (const key of Object.keys(value).slice(0, o.maxKeys)) {
-      if (!BLOCKED_KEYS.has(key)) out[key] = sanitizeDeep(value[key], o, depth + 1);
+      if (!BLOCKED_KEYS.has(key)) {
+        out[key] = sanitizeDeep(value[key], o, depth + 1);
+      }
     }
     return out;
   }

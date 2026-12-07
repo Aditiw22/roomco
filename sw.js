@@ -26,9 +26,13 @@ sw.addEventListener('activate', (event) => {
 
 sw.addEventListener('fetch', (event) => {
   const req = event.request;
-  if (req.method !== 'GET') return;
+  if (req.method !== 'GET') {
+    return;
+  }
   const url = new sw.URL(req.url);
-  if (url.origin !== sw.location.origin || url.pathname.startsWith('/api/')) return;
+  if (url.origin !== sw.location.origin || url.pathname.startsWith('/api/')) {
+    return;
+  }
 
   if (req.mode === 'navigate') {
     event.respondWith(
@@ -45,7 +49,9 @@ sw.addEventListener('fetch', (event) => {
       const network = sw
         .fetch(req)
         .then((res) => {
-          if (res.ok) cache.put(req, res.clone());
+          if (res.ok) {
+            cache.put(req, res.clone());
+          }
           return res;
         })
         .catch(() => cached);

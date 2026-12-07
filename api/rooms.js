@@ -23,19 +23,25 @@ const hashId = (id) => crypto.createHash('sha256').update(id).digest('hex').slic
 
 async function listRooms(cfg) {
   const [members] = await redis(cfg, [['SMEMBERS', INDEX_KEY]]);
-  if (!Array.isArray(members) || members.length === 0) return [];
+  if (!Array.isArray(members) || members.length === 0) {
+    return [];
+  }
   const [values] = await redis(cfg, [['MGET', ...members.map((h) => KEY_PREFIX + h)]]);
   const rooms = [];
   const stale = [];
   values.forEach((raw, i) => {
-    if (!raw) return stale.push(members[i]);
+    if (!raw) {
+      return stale.push(members[i]);
+    }
     try {
       rooms.push(JSON.parse(raw));
     } catch (e) {
       stale.push(members[i]);
     }
   });
-  if (stale.length) await redis(cfg, [['SREM', INDEX_KEY, ...stale]]).catch(() => {});
+  if (stale.length) {
+    await redis(cfg, [['SREM', INDEX_KEY, ...stale]]).catch(() => {});
+  }
   rooms.sort((a, b) => (b._updated || 0) - (a._updated || 0));
   return rooms.slice(0, MAX_LIST);
 }
@@ -54,9 +60,13 @@ function readBody(req) {
 
 async function saveRoom(cfg, req, res) {
   const size = Number((req.headers && req.headers['content-length']) || 0);
-  if (size > MAX_REQUEST_BYTES) return res.status(413).json({ error: 'Payload too large' });
+  if (size > MAX_REQUEST_BYTES) {
+    return res.status(413).json({ error: 'Payload too large' });
+  }
   const body = readBody(req);
-  if (!body) return res.status(400).json({ error: 'Expected a JSON object' });
+  if (!body) {
+    return res.status(400).json({ error: 'Expected a JSON object' });
+  }
 
   const doc = sanitizeDeep(body, {
     maxString: 200,
@@ -66,20 +76,25 @@ async function saveRoom(cfg, req, res) {
     maxImages: 0,
   });
   const id = doc.id === undefined || doc.id === null ? '' : String(doc.id).trim();
-  if (!id) return res.status(400).json({ error: 'Room id is required' });
+  if (!id) {
+    return res.status(400).json({ error: 'Room id is required' });
+  }
   doc.id = id;
   doc._updated = Date.now();
 
   const json = JSON.stringify(doc);
-  if (json.length > MAX_DOC_BYTES) return res.status(413).json({ error: 'Room data too large' });
+  if (json.length > MAX_DOC_BYTES) {
+    return res.status(413).json({ error: 'Room data too large' });
+  }
 
   const hash = hashId(id);
   const [isMember, count] = await redis(cfg, [
     ['SISMEMBER', INDEX_KEY, hash],
     ['SCARD', INDEX_KEY],
   ]);
-  if (!isMember && count >= MAX_ROOMS)
+  if (!isMember && count >= MAX_ROOMS) {
     return res.status(429).json({ error: 'Leaderboard is full' });
+  }
 
   await redis(cfg, [
     ['SET', KEY_PREFIX + hash, json, 'EX', TTL_SECONDS],
@@ -98,12 +113,14 @@ module.exports = async (req, res) => {
   const cfg = config();
   if (!cfg) {
     res.setHeader('Cache-Control', 'no-store');
-    if (method === 'GET') return res.status(200).json({ configured: false, rooms: [] });
+    if (method === 'GET') {
+      return res.status(200).json({ configured: false, rooms: [] });
+    }
     return res.status(204).end();
   }
 
   // Generous limits: a whole hostel can share one IP address.
-  if (!rateLimit(clientIp(req) + ':' + method, method === 'POST' ? 120 : 300)) {
+  if (!rateLimit(`${clientIp(req)}:${method}`, method === 'POST' ? 120 : 300)) {
     return res.status(429).json({ error: 'Too many requests' });
   }
 

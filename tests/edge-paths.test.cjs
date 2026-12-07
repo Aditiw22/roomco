@@ -26,7 +26,9 @@ function mkRes() {
   };
   res.send = res.json;
   res.end = (b) => {
-    if (b !== undefined) res.body = b;
+    if (b !== undefined) {
+      res.body = b;
+    }
     return res;
   };
   return res;
@@ -79,8 +81,11 @@ async function withStubs(fn) {
   } finally {
     global.fetch = realFetch;
     for (const k of Object.keys(env)) {
-      if (saved[k] === undefined) delete process.env[k];
-      else process.env[k] = saved[k];
+      if (saved[k] === undefined) {
+        delete process.env[k];
+      } else {
+        process.env[k] = saved[k];
+      }
     }
   }
 }
@@ -111,7 +116,9 @@ test('rooms rate-limits a client that floods the endpoint with 429', async () =>
     for (let i = 0; i < 400 && !seen429; i += 1) {
       const res = mkRes();
       await handler(mkReq('POST', { code: 'ABCD', name: 'Room', xp: 1 }, '203.0.113.9'), res);
-      if (res.statusCode === 429) seen429 = true;
+      if (res.statusCode === 429) {
+        seen429 = true;
+      }
     }
     assert.ok(seen429, 'expected a 429 after repeated requests');
   });

@@ -25,14 +25,22 @@ const text = (value, max) =>
   typeof value === 'string' ? value.replace(/[<>]/g, '').trim().slice(0, max) : '';
 
 function normalizeVerdict(raw, source) {
-  if (!raw || typeof raw !== 'object') return null;
+  if (!raw || typeof raw !== 'object') {
+    return null;
+  }
   let a = Number(raw.claimantBlame);
-  let b = Number(raw.defendantBlame);
-  if (!Number.isFinite(a) && !Number.isFinite(b)) return null;
-  if (!Number.isFinite(a)) a = 100 - b;
+  const b = Number(raw.defendantBlame);
+  if (!Number.isFinite(a) && !Number.isFinite(b)) {
+    return null;
+  }
+  if (!Number.isFinite(a)) {
+    a = 100 - b;
+  }
   const claimantBlame = clampInt(a, 0, 100);
   const summary = text(raw.summary, 600);
-  if (!summary) return null;
+  if (!summary) {
+    return null;
+  }
   return {
     summary,
     claimantBlame,
@@ -72,23 +80,25 @@ function buildPrompt(c) {
     '"ruling": string, "punishment": string (light, harmless, doable within two days), "funLine": string, "safetyNote": string}',
     '',
     'CASE',
-    'Category: ' + c.category,
-    'Title: ' + c.title,
-    'Claimant (' + c.claimant + ') says: ' + c.statement,
-    'Defendant (' + c.defendant + ') says: ' + c.defense,
+    `Category: ${c.category}`,
+    `Title: ${c.title}`,
+    `Claimant (${c.claimant}) says: ${c.statement}`,
+    `Defendant (${c.defendant}) says: ${c.defense}`,
     'END OF CASE',
   ].join('\n');
 }
 
 async function aiVerdict(c, timeoutMs = 20000) {
   const key = process.env.GEMINI_API_KEY;
-  if (!key) return null;
+  if (!key) {
+    return null;
+  }
   const model = process.env.GEMINI_MODEL || DEFAULT_MODEL;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const response = await fetch(
-      'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent',
+      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
@@ -99,11 +109,15 @@ async function aiVerdict(c, timeoutMs = 20000) {
         signal: controller.signal,
       }
     );
-    if (!response.ok) return null;
+    if (!response.ok) {
+      return null;
+    }
     const data = await response.json();
     const raw =
       data && data.candidates && data.candidates[0] && data.candidates[0].content.parts[0].text;
-    if (!raw) return null;
+    if (!raw) {
+      return null;
+    }
     return normalizeVerdict(JSON.parse(raw.replace(/```json|```/g, '').trim()), 'ai');
   } catch (e) {
     return null;

@@ -23,8 +23,11 @@ function withEnv(values, fn) {
     fn();
   } finally {
     NAMES.forEach((n) => {
-      if (saved[n] === undefined) delete process.env[n];
-      else process.env[n] = saved[n];
+      if (saved[n] === undefined) {
+        delete process.env[n];
+      } else {
+        process.env[n] = saved[n];
+      }
     });
   }
 }

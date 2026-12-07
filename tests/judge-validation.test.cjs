@@ -26,7 +26,9 @@ function mkRes() {
   };
   res.send = res.json;
   res.end = (b) => {
-    if (b !== undefined) res.body = b;
+    if (b !== undefined) {
+      res.body = b;
+    }
     return res;
   };
   return res;
@@ -67,7 +69,10 @@ test('judge rejects malformed or non-object bodies with HTTP 400', async () => {
     await handler(mkReq('{bad json'), bad);
     assert.match(JSON.stringify(bad.body), /Invalid JSON/);
   } finally {
-    if (realKey === undefined) delete process.env.GEMINI_API_KEY;
-    else process.env.GEMINI_API_KEY = realKey;
+    if (realKey === undefined) {
+      delete process.env.GEMINI_API_KEY;
+    } else {
+      process.env.GEMINI_API_KEY = realKey;
+    }
   }
 });

@@ -37,7 +37,9 @@ function setPhoto(f) {
     return;
   }
   messFile = f || null;
-  if (previewURL) URL.revokeObjectURL(previewURL);
+  if (previewURL) {
+    URL.revokeObjectURL(previewURL);
+  }
   previewURL = null;
   const img = $('#messPreview');
   if (messFile) {
@@ -47,7 +49,9 @@ function setPhoto(f) {
     $('#clearPhoto').hidden = false;
     sfx('pop');
     hasImageSupport().then((ok) => {
-      if (!ok && aiOn) toast('Is view mein photo AI tak nahi jaayegi, dish + notes se faisla hoga');
+      if (!ok && aiOn) {
+        toast('Is view mein photo AI tak nahi jaayegi, dish + notes se faisla hoga');
+      }
     });
   } else {
     img.hidden = true;
@@ -73,7 +77,9 @@ const drop = $('#drop');
 );
 drop.addEventListener('drop', (e) => {
   const f = e.dataTransfer.files && e.dataTransfer.files[0];
-  if (f) setPhoto(f);
+  if (f) {
+    setPhoto(f);
+  }
 });
 
 const messLoading = [
@@ -129,12 +135,17 @@ function localMess() {
   return { score, verdict, headline: head, roast: pick(localRoasts[dish]), charges, complaint };
 }
 function cleanMess(r) {
-  if (!r || typeof r !== 'object') return null;
+  if (!r || typeof r !== 'object') {
+    return null;
+  }
   const score = Math.max(0, Math.min(10, Number(r.score)));
-  if (!isFinite(score)) return null;
+  if (!isFinite(score)) {
+    return null;
+  }
   let v = String(r.verdict || '').toUpperCase();
-  if (!['GUILTY', 'BAIL', 'INNOCENT'].includes(v))
+  if (!['GUILTY', 'BAIL', 'INNOCENT'].includes(v)) {
     v = score >= 7 ? 'INNOCENT' : score >= 4.5 ? 'BAIL' : 'GUILTY';
+  }
   const ch = Array.isArray(r.charges) ? r.charges.slice(0, 4).map(String) : [];
   return {
     score: Math.round(score * 10) / 10,
@@ -157,11 +168,13 @@ function countUp(node, to) {
   (function step(t) {
     const k = Math.min(1, (t - t0) / dur);
     node.textContent = (to * (1 - Math.pow(1 - k, 3))).toFixed(1);
-    if (k < 1) requestAnimationFrame(step);
+    if (k < 1) {
+      requestAnimationFrame(step);
+    }
   })(t0);
 }
 function stampIt(node, text, cls) {
-  node.className = 'stamp ' + cls;
+  node.className = `stamp ${cls}`;
   node.textContent = text;
   void node.offsetWidth;
   node.classList.add('in');
@@ -170,10 +183,10 @@ function stampIt(node, text, cls) {
 function renderMess(r, isAI) {
   lastMess = r;
   $('#mvEx').textContent = isAI ? 'AI verdict' : 'Offline verdict';
-  $('#mvCase').textContent = 'Case #0' + caseNo++ + ' · Verdict';
+  $('#mvCase').textContent = `Case #0${caseNo++} · Verdict`;
   countUp($('#mvScore'), r.score);
   $('#mvHead').textContent = r.headline;
-  $('#mvRoast').textContent = '"' + r.roast.replace(/^"|"$/g, '') + '"';
+  $('#mvRoast').textContent = `"${r.roast.replace(/^"|"$/g, '')}"`;
   const c = $('#mvCharges');
   c.textContent = '';
   r.charges.forEach((x) => c.appendChild(el('span', null, x)));
@@ -200,8 +213,9 @@ async function runMess(fresh) {
     li++;
     $('#messThinking').textContent = messLoading[li % messLoading.length];
   }, 1400);
-  if (innerWidth < 900)
+  if (innerWidth < 900) {
     card.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+  }
   const notes = $('#messNotes').value.trim().slice(0, 300);
   const imgOK = messFile && (await hasImageSupport());
   const prompt = `You are "Justice Mess-ra", a savage but funny Gen-Z judge in an Indian college hostel who rates MESS FOOD. Write in Hinglish (Hindi words in Roman script mixed with English), short punchy meme-style lines. Roast only the food and the mess, never any real person, no slurs, keep it college-friendly.
@@ -239,7 +253,7 @@ $('#messShame').addEventListener('click', () => {
   addDocket({
     type: 'mess',
     head: r.headline,
-    verdict: r.verdict + ' · ' + r.score + '/10',
-    detail: '"' + String(r.roast).replace(/^"|"$/g, '') + '"',
+    verdict: `${r.verdict} · ${r.score}/10`,
+    detail: `"${String(r.roast).replace(/^"|"$/g, '')}"`,
   });
 });

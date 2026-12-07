@@ -22,7 +22,9 @@ test('every local script and stylesheet referenced by index.html exists', () => 
   const html = read('index.html');
   const refs = [...html.matchAll(/(?:src|href)=["']([^"'#?]+\.(?:js|css))["']/g)].map((m) => m[1]);
   for (const ref of refs) {
-    if (/^(https?:)?\/\//.test(ref)) continue;
+    if (/^(https?:)?\/\//.test(ref)) {
+      continue;
+    }
     assert.ok(exists(ref.replace(/^\//, '')), `missing asset: ${ref}`);
   }
 });

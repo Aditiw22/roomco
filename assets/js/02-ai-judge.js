@@ -19,11 +19,17 @@ function setAI(on) {
 const onWeb = /^https?:$/.test(location.protocol);
 const aiReady = samplePromise
   .then(async (s) => {
-    if (s) return 'claude';
-    if (!onWeb) return null;
+    if (s) {
+      return 'claude';
+    }
+    if (!onWeb) {
+      return null;
+    }
     try {
       const r = await fetch('/api/judge');
-      if (!r.ok) return null;
+      if (!r.ok) {
+        return null;
+      }
       const j = await r.json();
       return j && j.configured ? 'api' : null;
     } catch (e) {
@@ -56,11 +62,15 @@ function shrink(file) {
 }
 async function askJudge(prompt, { images, fresh } = {}) {
   const mode = await aiReady;
-  if (!mode) return null;
+  if (!mode) {
+    return null;
+  }
   if (mode === 'api') {
     try {
       const body = { prompt };
-      if (images) body.image = await shrink(images);
+      if (images) {
+        body.image = await shrink(images);
+      }
       const r = await fetch('/api/judge', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -70,7 +80,9 @@ async function askJudge(prompt, { images, fresh } = {}) {
         toast('Judge thak gaye 😮‍💨 thodi der baad try karo');
         return null;
       }
-      if (!r.ok) throw new Error('api ' + r.status);
+      if (!r.ok) {
+        throw new Error(`api ${r.status}`);
+      }
       return await r.json();
     } catch (e) {
       toast('Network ka jhol, offline judge se kaam chalate hain');
@@ -78,12 +90,18 @@ async function askJudge(prompt, { images, fresh } = {}) {
     }
   }
   const s = await samplePromise;
-  if (!s) return null;
+  if (!s) {
+    return null;
+  }
   const opts = { modelTier: 'quick' };
-  if (fresh) opts.cache = false;
+  if (fresh) {
+    opts.cache = false;
+  }
   if (images) {
     const lim = await s.limits().catch(() => null);
-    if (lim && lim.images) opts.images = images;
+    if (lim && lim.images) {
+      opts.images = images;
+    }
   }
   try {
     return await s.json(prompt, opts);
@@ -97,16 +115,24 @@ async function askJudge(prompt, { images, fresh } = {}) {
     ) {
       setAI(false);
       toast('AI judge chutti pe hai, offline judge faisla dega');
-    } else if (c === 'rate_limited') toast('Judge thak gaye 😮‍💨 thodi der baad try karo');
-    else if (c === 'refused') toast('Judge ne case reject kar diya, kuch aur likho');
-    else if (c !== 'cancelled') toast('Network ka jhol, offline judge se kaam chalate hain');
+    } else if (c === 'rate_limited') {
+      toast('Judge thak gaye 😮‍💨 thodi der baad try karo');
+    } else if (c === 'refused') {
+      toast('Judge ne case reject kar diya, kuch aur likho');
+    } else if (c !== 'cancelled') {
+      toast('Network ka jhol, offline judge se kaam chalate hain');
+    }
     return null;
   }
 }
 async function hasImageSupport() {
-  if ((await aiReady) === 'api') return true;
+  if ((await aiReady) === 'api') {
+    return true;
+  }
   const s = await samplePromise;
-  if (!s) return false;
+  if (!s) {
+    return false;
+  }
   const l = await s.limits().catch(() => null);
   return !!(l && l.images);
 }

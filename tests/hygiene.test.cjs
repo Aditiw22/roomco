@@ -18,5 +18,7 @@ test('project documents exist', () => {
 });
 test('package.json exposes quality scripts', () => {
   const p = JSON.parse(fs.readFileSync('package.json', 'utf8'));
-  for (const s of ['test', 'lint', 'format:check', 'check']) assert.ok(p.scripts[s], s);
+  for (const s of ['test', 'lint', 'format:check', 'check']) {
+    assert.ok(p.scripts[s], s);
+  }
 });

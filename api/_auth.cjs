@@ -30,10 +30,7 @@ function validPasscode(value) {
 function secretFor(cfg) {
   return (
     process.env.AUTH_SECRET ||
-    crypto
-      .createHash('sha256')
-      .update('roomco-auth:' + cfg.token)
-      .digest('hex')
+    crypto.createHash('sha256').update(`roomco-auth:${cfg.token}`).digest('hex')
   );
 }
 
@@ -54,16 +51,22 @@ function signToken(username, secret, now = Date.now()) {
   const body = Buffer.from(JSON.stringify({ u: username, exp: now + TOKEN_TTL_MS })).toString(
     'base64url'
   );
-  return body + '.' + sign(body, secret);
+  return `${body}.${sign(body, secret)}`;
 }
 
 function verifyToken(token, secret, now = Date.now()) {
-  if (typeof token !== 'string') return null;
+  if (typeof token !== 'string') {
+    return null;
+  }
   const [body, signature] = token.split('.');
-  if (!body || !signature) return null;
+  if (!body || !signature) {
+    return null;
+  }
   const given = Buffer.from(signature);
   const expected = Buffer.from(sign(body, secret));
-  if (given.length !== expected.length || !crypto.timingSafeEqual(given, expected)) return null;
+  if (given.length !== expected.length || !crypto.timingSafeEqual(given, expected)) {
+    return null;
+  }
   try {
     const payload = JSON.parse(Buffer.from(body, 'base64url').toString('utf8'));
     return payload.exp > now && USERNAME_RE.test(payload.u) ? payload.u : null;

@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const { sanitizeDeep } = require('../api/_guard.cjs');
 
-const jpeg = 'data:image/jpeg;base64,' + 'A'.repeat(500000);
+const jpeg = `data:image/jpeg;base64,${'A'.repeat(500000)}`;
 
 test('strips markup characters and control codes but keeps newlines', () => {
   assert.strictEqual(sanitizeDeep({ a: '<b>hi</b>\nline2\u0007' }).a, 'bhi/b\nline2');

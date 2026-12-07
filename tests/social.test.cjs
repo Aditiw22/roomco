@@ -20,7 +20,9 @@ function createWorld({ gemini } = {}) {
       case 'GET':
         return strings.has(a[0]) ? strings.get(a[0]) : null;
       case 'SET': {
-        if (a.includes('NX') && strings.has(a[0])) return null;
+        if (a.includes('NX') && strings.has(a[0])) {
+          return null;
+        }
         strings.set(a[0], a[1]);
         return 'OK';
       }
@@ -60,7 +62,7 @@ function createWorld({ gemini } = {}) {
           .map((e) => e[0])
           .slice(Number(a[1]), Number(a[2]) + 1);
       default:
-        throw new Error('unsupported command ' + cmd);
+        throw new Error(`unsupported command ${cmd}`);
     }
   };
 
@@ -77,7 +79,7 @@ function createWorld({ gemini } = {}) {
       counts.gemini++;
       return gemini ? gemini(url, init) : { ok: false, status: 500, json: async () => ({}) };
     }
-    throw new Error('unexpected fetch ' + url);
+    throw new Error(`unexpected fetch ${url}`);
   };
 
   process.env.UPSTASH_REDIS_REST_URL = 'https://fake.upstash.io';
@@ -96,7 +98,7 @@ function createWorld({ gemini } = {}) {
 
 let nextIp = 0;
 function client(name) {
-  const ip = '20.0.0.' + ++nextIp;
+  const ip = `20.0.0.${++nextIp}`;
   let token = '';
   const call = async (action, body = {}, overrideToken) => {
     const res = { code: 0, body: null, headers: {} };
@@ -109,7 +111,7 @@ function client(name) {
       {
         method: 'POST',
         body: { action, ...body },
-        headers: { 'x-forwarded-for': ip, ...(t ? { authorization: 'Bearer ' + t } : {}) },
+        headers: { 'x-forwarded-for': ip, ...(t ? { authorization: `Bearer ${t}` } : {}) },
       },
       res
     );
@@ -207,8 +209,9 @@ test('accounts: repeated wrong passcodes lock the account', async () => {
     await client('lockme').signUp();
     const attacker = client('attacker');
     let last;
-    for (let i = 0; i < 11; i++)
-      last = await attacker.call('login', { username: 'lockme', passcode: 'guess-' + i });
+    for (let i = 0; i < 11; i++) {
+      last = await attacker.call('login', { username: 'lockme', passcode: `guess-${i}` });
+    }
     assert.strictEqual(last.status, 429);
     const owner = await client('owner').call('login', {
       username: 'lockme',
@@ -410,7 +413,7 @@ test('judging in absentia only works after 48 hours; claimant can withdraw', asy
     assert.strictEqual((await a.call('case_default', { id: c1.id })).status, 409);
     assert.strictEqual((await b.call('case_default', { id: c1.id })).status, 403);
 
-    const key = 'case:' + c1.id;
+    const key = `case:${c1.id}`;
     const stored = JSON.parse(w.strings.get(key));
     stored.created -= 3 * 24 * 60 * 60 * 1000;
     w.strings.set(key, JSON.stringify(stored));
@@ -439,11 +442,12 @@ test('limits how many cases can wait for a defence', async () => {
     const [a, b] = ['alice', 'bob'].map(client);
     await Promise.all([a.signUp(), b.signUp()]);
     await makeFriends(a, b);
-    for (let i = 0; i < 5; i++)
+    for (let i = 0; i < 5; i++) {
       assert.strictEqual(
-        (await a.call('case_file', { ...validFiling('bob'), title: 'Case ' + i })).status,
+        (await a.call('case_file', { ...validFiling('bob'), title: `Case ${i}` })).status,
         200
       );
+    }
     assert.strictEqual(
       (await a.call('case_file', { ...validFiling('bob'), title: 'One too many' })).status,
       429

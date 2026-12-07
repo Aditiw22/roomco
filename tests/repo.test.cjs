@@ -6,7 +6,9 @@ const path = require('path');
 const html = fs.readFileSync('index.html', 'utf8');
 
 function walk(dir) {
-  if (!fs.existsSync(dir)) return [];
+  if (!fs.existsSync(dir)) {
+    return [];
+  }
   return fs
     .readdirSync(dir, { withFileTypes: true })
     .flatMap((e) => (e.isDirectory() ? walk(path.join(dir, e.name)) : [path.join(dir, e.name)]));
@@ -31,8 +33,9 @@ test('no hardcoded API keys in source', () => {
   const files = ['index.html', ...walk('api'), ...walk('js'), ...walk('lib')].filter((f) =>
     /\.(js|cjs|mjs|html)$/.test(f)
   );
-  for (const f of files)
+  for (const f of files) {
     assert.doesNotMatch(fs.readFileSync(f, 'utf8'), /AIza[0-9A-Za-z_-]{30,}/, f);
+  }
 });
 test('api folder has handlers', () => {
   assert.ok(walk('api').length > 0);

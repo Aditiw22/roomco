@@ -7,7 +7,7 @@
 
 /* ---------- sound / toast / confetti ---------- */
 /* sound lab: packs are synthesized tone recipes [f1,f2,wave,vol,dur,delay]; custom uploads override a slot */
-const snd = Object.assign({ pack: 'classic', vol: 0.8, names: {} }, store.get('snd', {}));
+const snd = { pack: 'classic', vol: 0.8, names: {}, ...store.get('snd', {}) };
 let actx = null;
 const bufs = {};
 const PACKS = {
@@ -77,7 +77,9 @@ const SLOTS = [
 ];
 function ctx() {
   actx = actx || new (window.AudioContext || window.webkitAudioContext)();
-  if (actx.state === 'suspended') actx.resume();
+  if (actx.state === 'suspended') {
+    actx.resume();
+  }
   return actx;
 }
 function tone(a, [f1, f2, ty, v, d, del = 0]) {
@@ -97,7 +99,9 @@ function tone(a, [f1, f2, ty, v, d, del = 0]) {
 function b64buf(u) {
   const s = atob(u.split(',')[1]);
   const b = new Uint8Array(s.length);
-  for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i);
+  for (let i = 0; i < s.length; i++) {
+    b[i] = s.charCodeAt(i);
+  }
   return b.buffer;
 }
 async function loadSlot(slot, ab) {
@@ -125,7 +129,9 @@ addEventListener(
   { once: true, capture: true }
 );
 function playSlot(slot, tick) {
-  if (!interacted || (snd.pack === 'silent' && !bufs[slot])) return;
+  if (!interacted || (snd.pack === 'silent' && !bufs[slot])) {
+    return;
+  }
   try {
     const a = ctx();
     if (bufs[slot] && !tick) {
@@ -152,7 +158,9 @@ function sfx(kind) {
 function saveSnd() {
   const keep = { pack: snd.pack, vol: snd.vol, names: snd.names };
   SLOTS.forEach(([k]) => {
-    if (snd['c_' + k]) keep['c_' + k] = snd['c_' + k];
+    if (snd[`c_${k}`]) {
+      keep[`c_${k}`] = snd[`c_${k}`];
+    }
   });
   try {
     localStorage.setItem('hc_snd', JSON.stringify(keep));
@@ -161,9 +169,9 @@ function saveSnd() {
   }
 }
 SLOTS.forEach(([k]) => {
-  if (snd['c_' + k]) {
+  if (snd[`c_${k}`]) {
     try {
-      const ab = b64buf(snd['c_' + k]);
+      const ab = b64buf(snd[`c_${k}`]);
       const once = () => {
         loadSlot(k, ab);
         removeEventListener('pointerdown', once);
@@ -203,15 +211,13 @@ function renderSound() {
     const b = document.createElement('b');
     b.textContent = name;
     const sm = document.createElement('small');
-    sm.textContent = bufs[k]
-      ? '🎵 ' + (snd.names[k] || 'custom sound')
-      : desc + ' · pack wala sound';
+    sm.textContent = bufs[k] ? `🎵 ${snd.names[k] || 'custom sound'}` : `${desc} · pack wala sound`;
     info.append(b, sm);
     const inp = document.createElement('input');
     inp.type = 'file';
     inp.accept = 'audio/*';
     inp.className = 'sr';
-    inp.id = 'snd-' + k;
+    inp.id = `snd-${k}`;
     const btns = document.createElement('div');
     btns.className = 'slot-btns';
     const up = document.createElement('label');
@@ -230,15 +236,17 @@ function renderSound() {
     rs.hidden = !bufs[k];
     rs.addEventListener('click', () => {
       delete bufs[k];
-      delete snd['c_' + k];
+      delete snd[`c_${k}`];
       delete snd.names[k];
       saveSnd();
       renderSound();
-      toast(name + ' wapas pack sound pe');
+      toast(`${name} wapas pack sound pe`);
     });
     inp.addEventListener('change', () => {
       const f = inp.files[0];
-      if (!f) return;
+      if (!f) {
+        return;
+      }
       if (!/^audio\//.test(f.type)) {
         toast('Audio file daalo bhai 🎵');
         return;
@@ -254,18 +262,20 @@ function renderSound() {
         if (f.size <= 800 * 1024) {
           const r2 = new FileReader();
           r2.onload = () => {
-            snd['c_' + k] = r2.result;
+            snd[`c_${k}`] = r2.result;
             saveSnd();
           };
           r2.readAsDataURL(f);
         } else {
-          delete snd['c_' + k];
+          delete snd[`c_${k}`];
           toast('File badi hai: is session mein chalegi, save nahi hogi');
         }
         playSlot(k);
         renderSound();
-        toast('🎧 ' + name + ' set ho gaya');
-        if (window.RC) RC.bump('sound');
+        toast(`🎧 ${name} set ho gaya`);
+        if (window.RC) {
+          RC.bump('sound');
+        }
       };
       r1.readAsArrayBuffer(f);
     });
@@ -285,13 +295,17 @@ function openDrawer(o) {
   if (o) {
     renderSound();
     $('#closeDrawer').focus();
-  } else $('#soundBtn').focus();
+  } else {
+    $('#soundBtn').focus();
+  }
 }
 $('#soundBtn').addEventListener('click', () => openDrawer(true));
 $('#closeDrawer').addEventListener('click', () => openDrawer(false));
 $('#backdrop').addEventListener('click', () => openDrawer(false));
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && !$('#drawer').hidden) openDrawer(false);
+  if (e.key === 'Escape' && !$('#drawer').hidden) {
+    openDrawer(false);
+  }
 });
 function toast(msg) {
   const el = document.createElement('div');
@@ -301,18 +315,20 @@ function toast(msg) {
   setTimeout(() => el.remove(), 2800);
 }
 function confetti() {
-  if (reduced) return;
+  if (reduced) {
+    return;
+  }
   const box = document.createElement('div');
   box.className = 'confetti';
   const cols = ['#FF3D8B', '#C8F23A', '#8CDBFF', '#FFD84D', '#FFFFFF'];
   for (let i = 0; i < 46; i++) {
     const p = document.createElement('i');
-    p.style.left = Math.random() * 100 + '%';
+    p.style.left = `${Math.random() * 100}%`;
     p.style.background = pick(cols);
-    p.style.setProperty('--x', Math.random() * 200 - 100 + 'px');
-    p.style.setProperty('--r', Math.random() * 900 - 450 + 'deg');
-    p.style.setProperty('--d', 1.4 + Math.random() * 1.4 + 's');
-    p.style.animationDelay = Math.random() * 0.3 + 's';
+    p.style.setProperty('--x', `${Math.random() * 200 - 100}px`);
+    p.style.setProperty('--r', `${Math.random() * 900 - 450}deg`);
+    p.style.setProperty('--d', `${1.4 + Math.random() * 1.4}s`);
+    p.style.animationDelay = `${Math.random() * 0.3}s`;
     box.appendChild(p);
   }
   document.body.appendChild(box);
