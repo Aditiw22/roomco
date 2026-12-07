@@ -1,7 +1,7 @@
 // RoomCo service worker: app-shell caching, offline fallback, never touches /api/.
 // Bump VERSION whenever you ship breaking asset changes.
 const sw = globalThis;
-const VERSION = 'roomco-v3';
+const VERSION = 'roomco-v4';
 const SHELL = ['/', '/offline.html', '/assets/css/offline.css', '/manifest.webmanifest'];
 
 sw.addEventListener('install', (event) => {

@@ -1,4 +1,5 @@
-const { guard, sanitizeDeep } = require('./_guard.cjs');
+const { guard, sanitizeDeep, clientIp } = require('./_guard.cjs');
+const { sharedLimit } = require('./_ratelimit.cjs');
 const { buildPrompt } = require('./_prompts.cjs');
 // Secure Gemini proxy for RoomCo. Configure GEMINI_API_KEY in Vercel.
 const MAX_IMAGE_BYTES = 3 * 1024 * 1024;
@@ -13,6 +14,10 @@ module.exports = async function judge(req, res) {
   }
   if (answerWithoutModel(req, res)) {
     return;
+  }
+
+  if (!(await sharedLimit(`judge:${clientIp(req)}`, 20, 60))) {
+    return res.status(429).json({ error: 'Too many requests. Slow down, judge is tired.' });
   }
 
   try {

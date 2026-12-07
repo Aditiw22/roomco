@@ -12,6 +12,8 @@
 
 ### Fixed
 
+- Home no longer overflows on small phones; the login gate traps focus; photo upload shows focus.
+- The judge rate limit is shared across server instances when Redis is configured.
 - Removed two duplicate Friends Court clients and the legacy `/api/friends` endpoint.
 - Judge prompts are built server-side; rooms can only be updated by their owner.
 - Skip link works. Added browser tests.

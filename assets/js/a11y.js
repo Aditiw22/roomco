@@ -17,6 +17,17 @@
         }
       })
     );
+    const gate = d.getElementById('gate');
+    if (gate) {
+      const lock = () =>
+        [...d.body.children].forEach((node) => {
+          if (node !== gate && node.id !== 'toasts') {
+            node.inert = !gate.hidden;
+          }
+        });
+      new MutationObserver(lock).observe(gate, { attributes: true, attributeFilter: ['hidden'] });
+      lock();
+    }
     const nav = d.querySelector('nav');
     if (nav && !nav.getAttribute('aria-label')) {
       nav.setAttribute('aria-label', 'Primary');

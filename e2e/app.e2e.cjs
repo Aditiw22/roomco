@@ -70,3 +70,54 @@ test('there is exactly one Friends Court and it opens', async () => {
   await page.locator('dialog.fc-dialog[open]').waitFor();
   assert.deepStrictEqual(errors, []);
 });
+
+const url = () => `http://127.0.0.1:${server.address().port}/`;
+
+async function passGate(target) {
+  await target.fill('#gName', 'Test');
+  await target.fill('#gRoom', '1');
+  await target.fill('#gHostel', 'A');
+  await target.fill('#gPin', '1234');
+  await target.click('#gateGo');
+  await target.locator('#gate').waitFor({ state: 'hidden' });
+}
+
+test('login gate locks the page behind it, and Home fits a small phone', async () => {
+  const context = await browser.newContext({
+    viewport: { width: 360, height: 740 },
+    serviceWorkers: 'block',
+  });
+  const phone = await context.newPage();
+  await phone.goto(url());
+  assert.strictEqual(await phone.evaluate(() => document.querySelector('main').inert), true);
+  await passGate(phone);
+  assert.strictEqual(await phone.evaluate(() => document.querySelector('main').inert), false);
+  const overflow = await phone.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+  assert.ok(overflow <= 0, `page overflows by ${overflow}px`);
+  await context.close();
+});
+
+test('Friends Court signs in and loads the account', async () => {
+  const context = await browser.newContext({ serviceWorkers: 'block' });
+  const friend = await context.newPage();
+  const actions = [];
+  await friend.route('**/api/social', (route) => {
+    const { action } = route.request().postDataJSON();
+    actions.push(action);
+    const replies = {
+      status: { configured: true },
+      login: { token: 't', user: 'asha' },
+      sync: { user: 'asha', friends: [], incoming: [], outgoing: [], cases: [] },
+    };
+    return route.fulfill({ json: replies[action] || {} });
+  });
+  await friend.goto(url());
+  await passGate(friend);
+  await friend.click('.fc-fab');
+  await friend.getByLabel('Username').fill('asha');
+  await friend.getByLabel('Passcode').fill('secret123');
+  await friend.getByRole('button', { name: 'Sign in' }).click();
+  await friend.getByText('@asha').first().waitFor();
+  assert.ok(actions.includes('login') && actions.includes('sync'));
+  await context.close();
+});
