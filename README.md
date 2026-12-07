@@ -1,7 +1,9 @@
 # RoomCo 🏛️ — Hostel ka apna Supreme Court
 
-[![CI](https://github.com/Aditiw14/Roomcourt2.0/actions/workflows/ci.yml/badge.svg)](https://github.com/Aditiw14/Roomcourt2.0/actions/workflows/ci.yml)
-[![CodeQL](https://github.com/Aditiw14/Roomcourt2.0/actions/workflows/codeql.yml/badge.svg)](https://github.com/Aditiw14/Roomcourt2.0/actions/workflows/codeql.yml)
+**Live demo:** https://roomco-ten.vercel.app
+
+[![CI](https://github.com/Aditiw22/roomco/actions/workflows/ci.yml/badge.svg)](https://github.com/Aditiw22/roomco/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/Aditiw22/roomco/actions/workflows/codeql.yml/badge.svg)](https://github.com/Aditiw22/roomco/actions/workflows/codeql.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
 RoomCo is an AI-powered hostel court. Upload a mess thali photo or file a roommate dispute and get a funny, fair verdict in about 30 seconds, powered by Google Gemini.
@@ -44,8 +46,8 @@ docs/ARCHITECTURE.md    request flow and design decisions
 
 ## Getting started
 
-    git clone https://github.com/Aditiw14/Roomcourt2.0.git
-    cd RoomCourt
+    git clone https://github.com/Aditiw22/roomco.git
+    cd roomco
     npm ci
     npm run check
     npx vercel dev
@@ -88,7 +90,6 @@ See [docs/API.md](docs/API.md) for the endpoints, status codes and request guard
 
 ## Roadmap
 
-- Installable offline app (service worker and web manifest).
 - Hindi and English toggle for verdict text.
 - Per-hostel rooms with invite codes.
 

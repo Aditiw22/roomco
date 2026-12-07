@@ -3,11 +3,14 @@ const hits = new Map();
 
 function sanitize(input, max = 1000) {
   if (typeof input !== 'string') return '';
-  return input
-    .replace(/[\u0000-\u001F\u007F]/g, ' ')
-    .replace(/[<>]/g, '')
-    .trim()
-    .slice(0, max);
+  return (
+    input
+      // eslint-disable-next-line no-control-regex -- intentional: strip control characters from untrusted input
+      .replace(/[\u0000-\u001F\u007F]/g, ' ')
+      .replace(/[<>]/g, '')
+      .trim()
+      .slice(0, max)
+  );
 }
 
 function rateLimit(ip, limit = 20, windowMs = 60000, now = Date.now()) {
@@ -46,11 +49,14 @@ const PURE_BASE64 = /^[A-Za-z0-9+/=\r\n]+$/;
 const MIN_RAW_IMAGE_LENGTH = 20000;
 
 function cleanText(text, max) {
-  return text
-    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '')
-    .replace(/[<>]/g, '')
-    .trim()
-    .slice(0, max);
+  return (
+    text
+      // eslint-disable-next-line no-control-regex -- intentional: strip control characters from untrusted input
+      .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '')
+      .replace(/[<>]/g, '')
+      .trim()
+      .slice(0, max)
+  );
 }
 
 /**

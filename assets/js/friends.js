@@ -2,17 +2,61 @@
 (() => {
   'use strict';
   const API = '/api/friends';
-  const KINDS = [['money', 'Borrowed money / things'], ['expense', 'Shared expense'], ['noise', 'Noise / habits'],
-    ['food', 'Food / mess'], ['betrayal', 'Gossip / trust'], ['plan', 'Plans / trips'], ['other', 'Something else']];
-  const STATUS = { awaiting_defence: 'Waiting for defence', awaiting_answer: 'Judge has a question', judging: 'Judge is thinking', verdict: 'Verdict delivered' };
+  const KINDS = [
+    ['money', 'Borrowed money / things'],
+    ['expense', 'Shared expense'],
+    ['noise', 'Noise / habits'],
+    ['food', 'Food / mess'],
+    ['betrayal', 'Gossip / trust'],
+    ['plan', 'Plans / trips'],
+    ['other', 'Something else'],
+  ];
+  const STATUS = {
+    awaiting_defence: 'Waiting for defence',
+    awaiting_answer: 'Judge has a question',
+    judging: 'Judge is thinking',
+    verdict: 'Verdict delivered',
+  };
   const ACT = ['active', 'selected', 'is-active', 'current', 'on'];
   const store = {
-    get: (k) => { try { return localStorage.getItem(k); } catch { return null; } },
-    set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* ignore */ } },
-    del: (k) => { try { localStorage.removeItem(k); } catch { /* ignore */ } },
+    get: (k) => {
+      try {
+        return localStorage.getItem(k);
+      } catch {
+        return null;
+      }
+    },
+    set: (k, v) => {
+      try {
+        localStorage.setItem(k, v);
+      } catch {
+        /* ignore */
+      }
+    },
+    del: (k) => {
+      try {
+        localStorage.removeItem(k);
+      } catch {
+        /* ignore */
+      }
+    },
   };
-  const S = { token: store.get('fc_token'), me: null, friends: [], cases: [], view: 'cases', open: null, msg: '', mode: 'login', to: '' };
-  let panel, tab, bar, hidden = [], shown = false;
+  const S = {
+    token: store.get('fc_token'),
+    me: null,
+    friends: [],
+    cases: [],
+    view: 'cases',
+    open: null,
+    msg: '',
+    mode: 'login',
+    to: '',
+  };
+  let panel,
+    tab,
+    bar,
+    hidden = [],
+    shown = false;
 
   const h = (tag, p = {}, ...kids) => {
     const e = document.createElement(tag);
@@ -22,214 +66,505 @@
       else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
       else if (v !== false && v != null) e.setAttribute(k, v === true ? '' : v);
     }
-    for (const c of kids.flat()) if (c != null && c !== false) e.append(c.nodeType ? c : document.createTextNode(c));
+    for (const c of kids.flat())
+      if (c != null && c !== false) e.append(c.nodeType ? c : document.createTextNode(c));
     return e;
   };
 
   async function api(action, data = {}) {
-    const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, token: S.token, ...data }) });
+    const r = await fetch(API, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action, token: S.token, ...data }),
+    });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(j.error || 'Something went wrong');
     return j;
   }
   async function refresh() {
     const j = await api('me');
-    S.me = j.me; S.friends = j.friends; S.cases = j.cases;
+    S.me = j.me;
+    S.friends = j.friends;
+    S.cases = j.cases;
   }
   async function act(action, data) {
-    try { await api(action, data); } finally { await refresh().catch(() => {}); }
+    try {
+      await api(action, data);
+    } finally {
+      await refresh().catch(() => {});
+    }
   }
   function logout(quiet) {
-    S.token = null; S.me = null; S.open = null; store.del('fc_token');
+    S.token = null;
+    S.me = null;
+    S.open = null;
+    store.del('fc_token');
     if (!quiet) S.msg = 'Signed out.';
   }
   async function run(fn) {
     S.msg = '';
-    try { await fn(); } catch (e) {
+    try {
+      await fn();
+    } catch (e) {
       S.msg = e.message;
       if (/sign in again/i.test(e.message)) logout(true);
     }
     draw();
   }
 
-  const label = (text, name, o = {}) => h('label', {}, text, h('input', { name, required: true, ...o }));
+  const label = (text, name, o = {}) =>
+    h('label', {}, text, h('input', { name, required: true, ...o }));
   const who = (u) => `${u.name} (@${u.handle}${u.hostel ? ', ' + u.hostel : ''})`;
   const cur = () => S.cases.find((c) => c.id === S.open);
   const sig = (c) => c && `${c.status}${c.defence ? 1 : 0}${c.answer ? 1 : 0}`;
 
   function authView() {
     const reg = S.mode === 'register';
-    return h('form', {
-      class: 'fc-card',
-      onsubmit: (e) => {
-        e.preventDefault();
-        const d = Object.fromEntries(new FormData(e.target));
-        run(async () => { const j = await api(S.mode, d); S.token = j.token; store.set('fc_token', j.token); await refresh(); });
+    return h(
+      'form',
+      {
+        class: 'fc-card',
+        onsubmit: (e) => {
+          e.preventDefault();
+          const d = Object.fromEntries(new FormData(e.target));
+          run(async () => {
+            const j = await api(S.mode, d);
+            S.token = j.token;
+            store.set('fc_token', j.token);
+            await refresh();
+          });
+        },
       },
-    },
-    h('h3', {}, reg ? 'Create your Friends Court account' : 'Sign in to Friends Court'),
-    reg ? label('Your name', 'name', { maxlength: 40, autocomplete: 'name' }) : null,
-    label('Handle (a-z, 0-9, _)', 'handle', { pattern: '[a-z0-9_]{3,20}', maxlength: 20, autocomplete: 'username', autocapitalize: 'none' }),
-    reg ? label('Your hostel / PG / day scholar', 'hostel', { maxlength: 40 }) : null,
-    label('PIN (4-6 digits)', 'pin', { type: 'password', inputmode: 'numeric', pattern: '[0-9]{4,6}', maxlength: 6, autocomplete: reg ? 'new-password' : 'current-password' }),
-    h('button', { class: 'fc-btn', type: 'submit' }, reg ? 'Create account' : 'Sign in'),
-    h('button', { class: 'fc-link', type: 'button', onclick: () => { S.mode = reg ? 'login' : 'register'; S.msg = ''; draw(); } },
-      reg ? 'Already have an account? Sign in' : 'New here? Create account'));
+      h('h3', {}, reg ? 'Create your Friends Court account' : 'Sign in to Friends Court'),
+      reg ? label('Your name', 'name', { maxlength: 40, autocomplete: 'name' }) : null,
+      label('Handle (a-z, 0-9, _)', 'handle', {
+        pattern: '[a-z0-9_]{3,20}',
+        maxlength: 20,
+        autocomplete: 'username',
+        autocapitalize: 'none',
+      }),
+      reg ? label('Your hostel / PG / day scholar', 'hostel', { maxlength: 40 }) : null,
+      label('PIN (4-6 digits)', 'pin', {
+        type: 'password',
+        inputmode: 'numeric',
+        pattern: '[0-9]{4,6}',
+        maxlength: 6,
+        autocomplete: reg ? 'new-password' : 'current-password',
+      }),
+      h('button', { class: 'fc-btn', type: 'submit' }, reg ? 'Create account' : 'Sign in'),
+      h(
+        'button',
+        {
+          class: 'fc-link',
+          type: 'button',
+          onclick: () => {
+            S.mode = reg ? 'login' : 'register';
+            S.msg = '';
+            draw();
+          },
+        },
+        reg ? 'Already have an account? Sign in' : 'New here? Create account'
+      )
+    );
   }
 
   function casesView() {
-    return h('div', {},
+    return h(
+      'div',
+      {},
       h('button', { class: 'fc-link', onclick: () => run(refresh) }, '↻ Refresh'),
-      S.cases.length ? S.cases.map((c) => {
-        const other = c.plaintiff.handle === S.me.handle ? c.defendant : c.plaintiff;
-        const mine = (c.status === 'awaiting_defence' && c.defendant.handle === S.me.handle) ||
-          (c.status === 'awaiting_answer' && c[c.question.to].handle === S.me.handle);
-        return h('button', { class: 'fc-card', onclick: () => { S.open = c.id; draw(); } },
-          h('strong', {}, c.title), h('br'),
-          h('span', {}, `vs ${other.name} (@${other.handle})`), ' ',
-          h('span', { class: 'fc-status' + (mine ? ' you' : '') }, mine ? 'Your turn' : STATUS[c.status]));
-      }) : h('p', {}, 'No cases yet. Add a friend, then file one!'));
+      S.cases.length
+        ? S.cases.map((c) => {
+            const other = c.plaintiff.handle === S.me.handle ? c.defendant : c.plaintiff;
+            const mine =
+              (c.status === 'awaiting_defence' && c.defendant.handle === S.me.handle) ||
+              (c.status === 'awaiting_answer' && c[c.question.to].handle === S.me.handle);
+            return h(
+              'button',
+              {
+                class: 'fc-card',
+                onclick: () => {
+                  S.open = c.id;
+                  draw();
+                },
+              },
+              h('strong', {}, c.title),
+              h('br'),
+              h('span', {}, `vs ${other.name} (@${other.handle})`),
+              ' ',
+              h(
+                'span',
+                { class: 'fc-status' + (mine ? ' you' : '') },
+                mine ? 'Your turn' : STATUS[c.status]
+              )
+            );
+          })
+        : h('p', {}, 'No cases yet. Add a friend, then file one!')
+    );
   }
 
   function friendsView() {
-    return h('div', {},
-      h('form', {
-        class: 'fc-card',
-        onsubmit: (e) => { e.preventDefault(); const v = e.target.elements.handle.value; run(() => act('addFriend', { handle: v })); },
-      }, label("Add a friend by handle (any hostel works)", 'handle', { maxlength: 21, autocapitalize: 'none' }),
-      h('button', { class: 'fc-btn', type: 'submit' }, 'Add friend')),
-      S.friends.length ? S.friends.map((f) => h('div', { class: 'fc-card fc-row' },
-        h('span', {}, `${f.name} (@${f.handle}) · ${f.hostel}`),
-        h('button', { class: 'fc-chip', onclick: () => { S.to = f.handle; S.view = 'file'; draw(); } }, 'File case')))
-        : h('p', {}, 'No friends yet. Ask them to create an account and share their handle.'));
+    return h(
+      'div',
+      {},
+      h(
+        'form',
+        {
+          class: 'fc-card',
+          onsubmit: (e) => {
+            e.preventDefault();
+            const v = e.target.elements.handle.value;
+            run(() => act('addFriend', { handle: v }));
+          },
+        },
+        label('Add a friend by handle (any hostel works)', 'handle', {
+          maxlength: 21,
+          autocapitalize: 'none',
+        }),
+        h('button', { class: 'fc-btn', type: 'submit' }, 'Add friend')
+      ),
+      S.friends.length
+        ? S.friends.map((f) =>
+            h(
+              'div',
+              { class: 'fc-card fc-row' },
+              h('span', {}, `${f.name} (@${f.handle}) · ${f.hostel}`),
+              h(
+                'button',
+                {
+                  class: 'fc-chip',
+                  onclick: () => {
+                    S.to = f.handle;
+                    S.view = 'file';
+                    draw();
+                  },
+                },
+                'File case'
+              )
+            )
+          )
+        : h('p', {}, 'No friends yet. Ask them to create an account and share their handle.')
+    );
   }
 
   function fileView() {
     if (!S.friends.length) return h('p', {}, 'Add a friend first, then you can file a case.');
-    return h('form', {
-      class: 'fc-card',
-      onsubmit: (e) => {
-        e.preventDefault();
-        const d = Object.fromEntries(new FormData(e.target));
-        run(async () => { const j = await api('fileCase', d); await refresh(); S.open = j.id; S.msg = 'Case filed. Your friend can now give their side.'; });
+    return h(
+      'form',
+      {
+        class: 'fc-card',
+        onsubmit: (e) => {
+          e.preventDefault();
+          const d = Object.fromEntries(new FormData(e.target));
+          run(async () => {
+            const j = await api('fileCase', d);
+            await refresh();
+            S.open = j.id;
+            S.msg = 'Case filed. Your friend can now give their side.';
+          });
+        },
       },
-    },
-    h('label', {}, 'Against', h('select', { name: 'against', required: true }, S.friends.map((f) => h('option', { value: f.handle, selected: f.handle === S.to }, `${f.name} (@${f.handle}, ${f.hostel})`)))),
-    h('label', {}, 'Type of case', h('select', { name: 'kind' }, KINDS.map(([v, t]) => h('option', { value: v }, t)))),
-    label('Case title', 'title', { maxlength: 100 }),
-    h('label', {}, 'Where did it happen? (optional: hostel, canteen, online, trip...)', h('input', { name: 'place', maxlength: 80 })),
-    h('label', {}, 'Your story (be fair, the judge reads both sides)', h('textarea', { name: 'story', required: true, maxlength: 1000, rows: 5 })),
-    h('button', { class: 'fc-btn', type: 'submit' }, 'File case'));
+      h(
+        'label',
+        {},
+        'Against',
+        h(
+          'select',
+          { name: 'against', required: true },
+          S.friends.map((f) =>
+            h(
+              'option',
+              { value: f.handle, selected: f.handle === S.to },
+              `${f.name} (@${f.handle}, ${f.hostel})`
+            )
+          )
+        )
+      ),
+      h(
+        'label',
+        {},
+        'Type of case',
+        h(
+          'select',
+          { name: 'kind' },
+          KINDS.map(([v, t]) => h('option', { value: v }, t))
+        )
+      ),
+      label('Case title', 'title', { maxlength: 100 }),
+      h(
+        'label',
+        {},
+        'Where did it happen? (optional: hostel, canteen, online, trip...)',
+        h('input', { name: 'place', maxlength: 80 })
+      ),
+      h(
+        'label',
+        {},
+        'Your story (be fair, the judge reads both sides)',
+        h('textarea', { name: 'story', required: true, maxlength: 1000, rows: 5 })
+      ),
+      h('button', { class: 'fc-btn', type: 'submit' }, 'File case')
+    );
   }
 
   function verdictCard(c) {
-    const v = c.verdict, pb = v.plaintiffBlame, d = 100 - pb;
-    const names = { plaintiff: c.plaintiff.name, defendant: c.defendant.name, both: 'Both of you', nobody: 'Nobody' };
-    const bar = h('div', { class: 'fc-bar', role: 'img', 'aria-label': `${c.plaintiff.name} ${pb}% blame, ${c.defendant.name} ${d}% blame` },
-      h('span', { class: 'p' }), h('span', { class: 'd' }));
+    const v = c.verdict,
+      pb = v.plaintiffBlame,
+      d = 100 - pb;
+    const names = {
+      plaintiff: c.plaintiff.name,
+      defendant: c.defendant.name,
+      both: 'Both of you',
+      nobody: 'Nobody',
+    };
+    const bar = h(
+      'div',
+      {
+        class: 'fc-bar',
+        role: 'img',
+        'aria-label': `${c.plaintiff.name} ${pb}% blame, ${c.defendant.name} ${d}% blame`,
+      },
+      h('span', { class: 'p' }),
+      h('span', { class: 'd' })
+    );
     bar.children[0].style.width = pb + '%';
     bar.children[1].style.width = d + '%';
-    return h('div', { class: 'fc-verdict' },
-      h('h3', {}, '🏛️ ' + v.title), bar,
-      h('p', { class: 'fc-legend' }, `${c.plaintiff.name}: ${pb}% blame · ${c.defendant.name}: ${d}% blame`),
+    return h(
+      'div',
+      { class: 'fc-verdict' },
+      h('h3', {}, '🏛️ ' + v.title),
+      bar,
+      h(
+        'p',
+        { class: 'fc-legend' },
+        `${c.plaintiff.name}: ${pb}% blame · ${c.defendant.name}: ${d}% blame`
+      ),
       h('p', {}, v.reasoning),
-      v.punishment ? h('p', {}, h('strong', {}, `Saza for ${names[v.punishFor]}: `), v.punishment) : null,
+      v.punishment
+        ? h('p', {}, h('strong', {}, `Saza for ${names[v.punishFor]}: `), v.punishment)
+        : null,
       v.advice ? h('p', {}, '🤝 ' + v.advice) : null,
-      v.serious ? h('p', { class: 'fc-msg' }, 'This sounds serious. Please talk to your warden, a counsellor or someone you trust.') : null);
+      v.serious
+        ? h(
+            'p',
+            { class: 'fc-msg' },
+            'This sounds serious. Please talk to your warden, a counsellor or someone you trust.'
+          )
+        : null
+    );
   }
 
   function caseView() {
     const c = cur();
-    if (!c) { S.open = null; return casesView(); }
-    const me = S.me.handle, iAmP = c.plaintiff.handle === me;
+    if (!c) {
+      S.open = null;
+      return casesView();
+    }
+    const me = S.me.handle,
+      iAmP = c.plaintiff.handle === me;
     const box = (t, text) => h('div', { class: 'fc-card' }, h('h4', {}, t), h('p', {}, text));
-    const ask = (lbl, btn, fn) => h('form', {
-      class: 'fc-card',
-      onsubmit: (e) => { e.preventDefault(); const t = e.target.elements.t.value.trim(); if (t) run(() => fn(t)); },
-    }, h('label', {}, lbl, h('textarea', { name: 't', required: true, maxlength: 1000, rows: 4 })), h('button', { class: 'fc-btn', type: 'submit' }, btn));
-    const wait = (t) => h('p', { class: 'fc-msg', role: 'status' }, '⏳ ' + t + ' This page updates by itself.');
+    const ask = (lbl, btn, fn) =>
+      h(
+        'form',
+        {
+          class: 'fc-card',
+          onsubmit: (e) => {
+            e.preventDefault();
+            const t = e.target.elements.t.value.trim();
+            if (t) run(() => fn(t));
+          },
+        },
+        h('label', {}, lbl, h('textarea', { name: 't', required: true, maxlength: 1000, rows: 4 })),
+        h('button', { class: 'fc-btn', type: 'submit' }, btn)
+      );
+    const wait = (t) =>
+      h('p', { class: 'fc-msg', role: 'status' }, '⏳ ' + t + ' This page updates by itself.');
     const parts = [
-      h('button', { class: 'fc-link', onclick: () => { S.open = null; S.msg = ''; draw(); } }, '← All cases'),
+      h(
+        'button',
+        {
+          class: 'fc-link',
+          onclick: () => {
+            S.open = null;
+            S.msg = '';
+            draw();
+          },
+        },
+        '← All cases'
+      ),
       h('h3', {}, c.title),
-      h('p', { class: 'fc-sub' }, `${who(c.plaintiff)} vs ${who(c.defendant)}${c.place ? ' · ' + c.place : ''}`),
+      h(
+        'p',
+        { class: 'fc-sub' },
+        `${who(c.plaintiff)} vs ${who(c.defendant)}${c.place ? ' · ' + c.place : ''}`
+      ),
       box(`${c.plaintiff.name}'s story`, c.story),
     ];
     if (c.defence) parts.push(box(`${c.defendant.name}'s side`, c.defence));
     if (c.question) parts.push(box(`Judge asks ${c[c.question.to].name}`, c.question.text));
     if (c.answer) parts.push(box('Answer', c.answer));
     if (c.status === 'awaiting_defence') {
-      parts.push(iAmP ? wait(`Waiting for ${c.defendant.name} to give their side.`)
-        : ask('Your side of the story', 'Submit my side', (t) => act('defend', { id: c.id, text: t })));
+      parts.push(
+        iAmP
+          ? wait(`Waiting for ${c.defendant.name} to give their side.`)
+          : ask('Your side of the story', 'Submit my side', (t) =>
+              act('defend', { id: c.id, text: t })
+            )
+      );
     } else if (c.status === 'awaiting_answer') {
-      parts.push(c[c.question.to].handle === me
-        ? ask('Your answer to the judge', 'Answer the judge', (t) => act('answer', { id: c.id, text: t }))
-        : wait(`Waiting for ${c[c.question.to].name} to answer the judge.`));
+      parts.push(
+        c[c.question.to].handle === me
+          ? ask('Your answer to the judge', 'Answer the judge', (t) =>
+              act('answer', { id: c.id, text: t })
+            )
+          : wait(`Waiting for ${c[c.question.to].name} to answer the judge.`)
+      );
     } else if (c.status === 'judging') {
-      parts.push(h('button', { class: 'fc-btn', onclick: () => run(() => act('retry', { id: c.id })) }, 'Ask the judge again'));
+      parts.push(
+        h(
+          'button',
+          { class: 'fc-btn', onclick: () => run(() => act('retry', { id: c.id })) },
+          'Ask the judge again'
+        )
+      );
     } else if (c.verdict) parts.push(verdictCard(c));
     return h('div', {}, parts);
   }
 
   function mainView() {
-    const tabs = [['cases', '⚖️ Cases'], ['friends', '👥 Friends'], ['file', '📝 File a case']];
-    return h('div', {},
-      h('div', { class: 'fc-top' }, h('span', {}, who(S.me)), h('button', { class: 'fc-link', onclick: () => { logout(); draw(); } }, 'Sign out')),
-      h('div', { class: 'fc-subnav', role: 'tablist' }, tabs.map(([k, l]) => {
-        const on = S.view === k && !S.open;
-        return h('button', { role: 'tab', 'aria-selected': String(on), class: 'fc-chip' + (on ? ' on' : ''), onclick: () => { S.view = k; S.open = null; S.msg = ''; draw(); } }, l);
-      })),
-      S.open ? caseView() : S.view === 'friends' ? friendsView() : S.view === 'file' ? fileView() : casesView());
+    const tabs = [
+      ['cases', '⚖️ Cases'],
+      ['friends', '👥 Friends'],
+      ['file', '📝 File a case'],
+    ];
+    return h(
+      'div',
+      {},
+      h(
+        'div',
+        { class: 'fc-top' },
+        h('span', {}, who(S.me)),
+        h(
+          'button',
+          {
+            class: 'fc-link',
+            onclick: () => {
+              logout();
+              draw();
+            },
+          },
+          'Sign out'
+        )
+      ),
+      h(
+        'div',
+        { class: 'fc-subnav', role: 'tablist' },
+        tabs.map(([k, l]) => {
+          const on = S.view === k && !S.open;
+          return h(
+            'button',
+            {
+              role: 'tab',
+              'aria-selected': String(on),
+              class: 'fc-chip' + (on ? ' on' : ''),
+              onclick: () => {
+                S.view = k;
+                S.open = null;
+                S.msg = '';
+                draw();
+              },
+            },
+            l
+          );
+        })
+      ),
+      S.open
+        ? caseView()
+        : S.view === 'friends'
+          ? friendsView()
+          : S.view === 'file'
+            ? fileView()
+            : casesView()
+    );
   }
 
   function draw() {
     if (!panel) return;
     panel.replaceChildren(
       h('h2', {}, '🤝 Friends Court'),
-      h('p', { class: 'fc-sub' }, 'Dost se jhagda? Kisi bhi hostel ka ho, AI judge sirf kahani dekhta hai.'),
+      h(
+        'p',
+        { class: 'fc-sub' },
+        'Dost se jhagda? Kisi bhi hostel ka ho, AI judge sirf kahani dekhta hai.'
+      ),
       S.msg ? h('p', { class: 'fc-msg', role: 'status' }, S.msg) : null,
-      S.me ? mainView() : authView());
+      S.me ? mainView() : authView()
+    );
   }
 
   // ---- tab placement: Room Court > Friends Court > Mess Court ----
   function findTab(re) {
-    const all = [...document.querySelectorAll('button,a,[role=tab],li,div,span')].filter((e) => e.textContent.length < 40 && re.test(e.textContent) && !e.closest('[data-fc]'));
+    const all = [...document.querySelectorAll('button,a,[role=tab],li,div,span')].filter(
+      (e) => e.textContent.length < 40 && re.test(e.textContent) && !e.closest('[data-fc]')
+    );
     const pref = all.filter((e) => e.matches('button,a,[role=tab],li'));
     const pool = pref.length ? pref : all;
-    return pool.find((e) => e.parentElement && e.parentElement.children.length >= 3) || pool[0] || null;
+    return (
+      pool.find((e) => e.parentElement && e.parentElement.children.length >= 3) || pool[0] || null
+    );
   }
 
   function killOld() {
-    document.querySelectorAll('[id*="friend" i],[class*="friend" i],[aria-label*="friend" i],[title*="friend" i]').forEach((el) => {
-      if (el.closest('[data-fc]')) return;
-      if (getComputedStyle(el).position === 'fixed') el.remove();
-    });
+    document
+      .querySelectorAll(
+        '[id*="friend" i],[class*="friend" i],[aria-label*="friend" i],[title*="friend" i]'
+      )
+      .forEach((el) => {
+        if (el.closest('[data-fc]')) return;
+        if (getComputedStyle(el).position === 'fixed') el.remove();
+      });
   }
 
   function show() {
     if (shown) return;
     shown = true;
     let node = bar;
-    while (node.parentElement && node.parentElement !== document.body && !node.nextElementSibling) node = node.parentElement;
+    while (node.parentElement && node.parentElement !== document.body && !node.nextElementSibling)
+      node = node.parentElement;
     const sibs = [];
     for (let s = node.nextElementSibling; s; s = s.nextElementSibling) {
-      if (s !== panel && !s.matches('script,style,link') && s.style.display !== 'none' && getComputedStyle(s).position !== 'fixed') sibs.push(s);
+      if (
+        s !== panel &&
+        !s.matches('script,style,link') &&
+        s.style.display !== 'none' &&
+        getComputedStyle(s).position !== 'fixed'
+      )
+        sibs.push(s);
     }
     if (sibs.length) {
       node.after(panel);
       hidden = sibs.map((s) => [s, s.style.display]);
-      sibs.forEach((s) => { s.style.display = 'none'; });
+      sibs.forEach((s) => {
+        s.style.display = 'none';
+      });
       panel.classList.remove('fc-overlay');
     } else {
       document.body.append(panel);
       panel.classList.add('fc-overlay');
       const r = bar.getBoundingClientRect();
-      panel.style.top = '0'; panel.style.bottom = '0';
-      if (r.top > innerHeight / 2) panel.style.bottom = innerHeight - r.top + 'px'; else panel.style.top = r.bottom + 'px';
+      panel.style.top = '0';
+      panel.style.bottom = '0';
+      if (r.top > innerHeight / 2) panel.style.bottom = innerHeight - r.top + 'px';
+      else panel.style.top = r.bottom + 'px';
       let bg = getComputedStyle(document.body).backgroundColor;
-      if (/rgba\(0, 0, 0, 0\)|transparent/.test(bg)) bg = getComputedStyle(document.documentElement).backgroundColor;
+      if (/rgba\(0, 0, 0, 0\)|transparent/.test(bg))
+        bg = getComputedStyle(document.documentElement).backgroundColor;
       panel.style.background = /rgba\(0, 0, 0, 0\)|transparent/.test(bg) ? 'Canvas' : bg;
     }
-    [...bar.children].forEach((c) => { ACT.forEach((a) => c.classList.remove(a)); c.removeAttribute('aria-current'); });
+    [...bar.children].forEach((c) => {
+      ACT.forEach((a) => c.classList.remove(a));
+      c.removeAttribute('aria-current');
+    });
     tab.classList.add(tab.dataset.fcAct || 'active');
     tab.setAttribute('aria-current', 'page');
     panel.hidden = false;
@@ -240,7 +575,9 @@
     if (!shown) return;
     shown = false;
     panel.hidden = true;
-    hidden.forEach(([s, d]) => { s.style.display = d; });
+    hidden.forEach(([s, d]) => {
+      s.style.display = d;
+    });
     hidden = [];
     ACT.forEach((a) => tab.classList.remove(a));
     tab.removeAttribute('aria-current');
@@ -255,30 +592,63 @@
     tab = mess.cloneNode(true);
     tab.setAttribute('data-fc', '');
     tab.dataset.fcAct = (live && ACT.find((a) => live.classList.contains(a))) || 'active';
-    [...tab.attributes].forEach((a) => { if (/^(on|data-(?!fc)|aria-(controls|current|selected)|id$|href$)/.test(a.name)) tab.removeAttribute(a.name); });
+    [...tab.attributes].forEach((a) => {
+      if (/^(on|data-(?!fc)|aria-(controls|current|selected)|id$|href$)/.test(a.name))
+        tab.removeAttribute(a.name);
+    });
     tab.setAttribute('role', mess.getAttribute('role') || 'button');
     tab.setAttribute('tabindex', '0');
     ACT.forEach((a) => tab.classList.remove(a));
     const w = document.createTreeWalker(tab, NodeFilter.SHOW_TEXT);
     for (let n; (n = w.nextNode());) {
-      n.nodeValue = n.nodeValue.replace(/\p{Extended_Pictographic}\uFE0F?/gu, '🤝').replace(/mess\s*court/i, 'Friends Court');
+      n.nodeValue = n.nodeValue
+        .replace(/\p{Extended_Pictographic}\uFE0F?/gu, '🤝')
+        .replace(/mess\s*court/i, 'Friends Court');
     }
     mess.before(tab);
     if (room && room.parentElement === bar) tab.before(room);
-    const go = (e) => { e.preventDefault(); e.stopPropagation(); show(); };
+    const go = (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      show();
+    };
     tab.addEventListener('click', go);
-    tab.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') go(e); });
-    bar.addEventListener('click', (e) => { if (shown && !tab.contains(e.target)) hide(); }, true);
+    tab.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') go(e);
+    });
+    bar.addEventListener(
+      'click',
+      (e) => {
+        if (shown && !tab.contains(e.target)) hide();
+      },
+      true
+    );
     return true;
   }
 
   function init() {
-    panel = h('section', { class: 'fc-panel', id: 'friends-court-panel', 'data-fc': '', hidden: true, 'aria-label': 'Friends Court' });
+    panel = h('section', {
+      class: 'fc-panel',
+      id: 'friends-court-panel',
+      'data-fc': '',
+      hidden: true,
+      'aria-label': 'Friends Court',
+    });
     document.body.append(panel);
     killOld();
     let n = 0;
-    const t = setInterval(() => { killOld(); if (!tab) mount(); if (++n > 40) clearInterval(t); }, 250);
-    if (S.token) refresh().then(draw).catch(() => { logout(true); draw(); });
+    const t = setInterval(() => {
+      killOld();
+      if (!tab) mount();
+      if (++n > 40) clearInterval(t);
+    }, 250);
+    if (S.token)
+      refresh()
+        .then(draw)
+        .catch(() => {
+          logout(true);
+          draw();
+        });
     setInterval(async () => {
       if (!S.me || !shown || !S.open || document.hidden) return;
       const before = sig(cur());
@@ -288,5 +658,6 @@
     }, 6000);
   }
 
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
 })();

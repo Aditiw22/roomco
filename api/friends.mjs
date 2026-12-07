@@ -10,7 +10,12 @@ const MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
 const KINDS = ['money', 'expense', 'noise', 'food', 'betrayal', 'plan', 'other'];
 
 const fail = (status, message) => Object.assign(new Error(message), { status });
-const clip = (s, n) => String(s ?? '').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').trim().slice(0, n);
+const clip = (s, n) =>
+  String(s ?? '')
+    // eslint-disable-next-line no-control-regex -- intentional: strip control characters from untrusted input
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '')
+    .trim()
+    .slice(0, n);
 const hashPin = (pin, salt) => scryptSync(pin, salt, 32).toString('hex');
 const pub = (u) => ({ handle: u.handle, name: u.name, hostel: u.hostel });
 
@@ -49,13 +54,24 @@ async function profiles(handles) {
   if (!list.length) return {};
   const rows = await redis('MGET', ...list.map((h) => `user:${h}`));
   const map = {};
-  rows.forEach((v, i) => { if (v) map[list[i]] = pub(JSON.parse(v)); });
+  rows.forEach((v, i) => {
+    if (v) map[list[i]] = pub(JSON.parse(v));
+  });
   return map;
 }
 
 const view = (c, map) => ({
-  id: c.id, kind: c.kind, title: c.title, place: c.place, story: c.story, defence: c.defence,
-  question: c.question, answer: c.answer, status: c.status, verdict: c.verdict, created: c.created,
+  id: c.id,
+  kind: c.kind,
+  title: c.title,
+  place: c.place,
+  story: c.story,
+  defence: c.defence,
+  question: c.question,
+  answer: c.answer,
+  status: c.status,
+  verdict: c.verdict,
+  created: c.created,
   plaintiff: map[c.plaintiff] || { handle: c.plaintiff, name: c.plaintiff, hostel: '' },
   defendant: map[c.defendant] || { handle: c.defendant, name: c.defendant, hostel: '' },
 });
@@ -64,7 +80,8 @@ async function loadCase(id, me) {
   if (!/^[a-f0-9]{12}$/.test(id || '')) throw fail(404, 'Case not found');
   const v = await redis('GET', `case:${id}`);
   const c = v && JSON.parse(v);
-  if (!c || (c.plaintiff !== me.handle && c.defendant !== me.handle)) throw fail(404, 'Case not found');
+  if (!c || (c.plaintiff !== me.handle && c.defendant !== me.handle))
+    throw fail(404, 'Case not found');
   return c;
 }
 
@@ -90,25 +107,33 @@ async function judge(c) {
     plaintiff: { name: p.name, hostel: p.hostel, story: c.story },
     defendant: { name: d.name, hostel: d.hostel, defence: c.defence },
     clarifying_round_used: !!c.question,
-    clarifying_exchange: c.question ? { asked_to: c.question.to, question: c.question.text, answer: c.answer } : null,
+    clarifying_exchange: c.question
+      ? { asked_to: c.question.to, question: c.question.text, answer: c.answer }
+      : null,
   };
-  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': GKEY },
-    signal: AbortSignal.timeout(25000),
-    body: JSON.stringify({
-      systemInstruction: { parts: [{ text: SYSTEM }] },
-      contents: [{ role: 'user', parts: [{ text: JSON.stringify(facts) }] }],
-      generationConfig: { responseMimeType: 'application/json', temperature: 0.7 },
-    }),
-  });
+  const r = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': GKEY },
+      signal: AbortSignal.timeout(25000),
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: SYSTEM }] },
+        contents: [{ role: 'user', parts: [{ text: JSON.stringify(facts) }] }],
+        generationConfig: { responseMimeType: 'application/json', temperature: 0.7 },
+      }),
+    }
+  );
   if (!r.ok) throw new Error(`Gemini ${r.status}`);
   const j = await r.json();
   const raw = (j?.candidates?.[0]?.content?.parts || []).map((x) => x.text || '').join('');
   const out = JSON.parse(raw.replace(/^```json\s*|\s*```$/g, ''));
 
   if (out.decision === 'need_info' && !c.question && out.question?.text) {
-    c.question = { to: out.question.to === 'defendant' ? 'defendant' : 'plaintiff', text: clip(out.question.text, 300) };
+    c.question = {
+      to: out.question.to === 'defendant' ? 'defendant' : 'plaintiff',
+      text: clip(out.question.text, 300),
+    };
     c.status = 'awaiting_answer';
   } else {
     const v = out.verdict || {};
@@ -130,7 +155,9 @@ async function judge(c) {
 }
 
 async function runJudge(c) {
-  try { await judge(c); } catch (e) {
+  try {
+    await judge(c);
+  } catch (e) {
     console.error('judge failed:', e.message);
     throw fail(502, 'The judge is on a chai break. Tap "Ask the judge again".');
   }
@@ -144,10 +171,16 @@ async function route(b) {
     const pin = String(b.pin || '');
     if (!/^[a-z0-9_]{3,20}$/.test(handle)) throw fail(400, 'Handle: 3-20 letters, numbers or _');
     if (!/^\d{4,6}$/.test(pin)) throw fail(400, 'PIN must be 4-6 digits');
-    const name = clip(b.name, 40), hostel = clip(b.hostel, 40);
+    const name = clip(b.name, 40),
+      hostel = clip(b.hostel, 40);
     if (!name || !hostel) throw fail(400, 'Name and hostel are required');
     const salt = randomBytes(8).toString('hex');
-    const ok = await redis('SET', `user:${handle}`, JSON.stringify({ handle, name, hostel, salt, hash: hashPin(pin, salt) }), 'NX');
+    const ok = await redis(
+      'SET',
+      `user:${handle}`,
+      JSON.stringify({ handle, name, hostel, salt, hash: hashPin(pin, salt) }),
+      'NX'
+    );
     if (!ok) throw fail(409, 'That handle is taken');
     return { token: await newToken(handle) };
   }
@@ -159,7 +192,8 @@ async function route(b) {
     if (tries === 1) await redis('EXPIRE', `tries:${handle}`, 900);
     if (tries > 8) throw fail(429, 'Too many tries. Wait 15 minutes.');
     const u = await userOf(handle);
-    const good = u && timingSafeEqual(Buffer.from(hashPin(String(b.pin || ''), u.salt)), Buffer.from(u.hash));
+    const good =
+      u && timingSafeEqual(Buffer.from(hashPin(String(b.pin || ''), u.salt)), Buffer.from(u.hash));
     if (!good) throw fail(401, 'Wrong handle or PIN');
     await redis('DEL', `tries:${handle}`);
     return { token: await newToken(handle) };
@@ -171,9 +205,17 @@ async function route(b) {
     const fh = await redis('SMEMBERS', `friends:${me.handle}`);
     const ids = await redis('SMEMBERS', `cases:${me.handle}`);
     const rows = ids.length ? await redis('MGET', ...ids.map((i) => `case:${i}`)) : [];
-    const cs = rows.filter(Boolean).map((v) => JSON.parse(v)).sort((x, y) => y.created - x.created).slice(0, 100);
+    const cs = rows
+      .filter(Boolean)
+      .map((v) => JSON.parse(v))
+      .sort((x, y) => y.created - x.created)
+      .slice(0, 100);
     const map = await profiles([...fh, ...cs.flatMap((c) => [c.plaintiff, c.defendant])]);
-    return { me: pub(me), friends: fh.map((h) => map[h]).filter(Boolean), cases: cs.map((c) => view(c, map)) };
+    return {
+      me: pub(me),
+      friends: fh.map((h) => map[h]).filter(Boolean),
+      cases: cs.map((c) => view(c, map)),
+    };
   }
 
   if (a === 'addFriend') {
@@ -187,14 +229,27 @@ async function route(b) {
 
   if (a === 'fileCase') {
     const against = clip(b.against, 20).toLowerCase();
-    if (!(await redis('SISMEMBER', `friends:${me.handle}`, against))) throw fail(400, 'Add them as a friend first');
-    const title = clip(b.title, 100), story = clip(b.story, 1000);
+    if (!(await redis('SISMEMBER', `friends:${me.handle}`, against)))
+      throw fail(400, 'Add them as a friend first');
+    const title = clip(b.title, 100),
+      story = clip(b.story, 1000);
     if (!title || !story) throw fail(400, 'Title and story are required');
-    if ((await redis('SCARD', `cases:${me.handle}`)) >= 100) throw fail(429, 'Too many cases. Settle some first!');
+    if ((await redis('SCARD', `cases:${me.handle}`)) >= 100)
+      throw fail(429, 'Too many cases. Settle some first!');
     const c = {
-      id: randomBytes(6).toString('hex'), plaintiff: me.handle, defendant: against,
-      kind: KINDS.includes(b.kind) ? b.kind : 'other', title, story, place: clip(b.place, 80),
-      defence: null, question: null, answer: null, verdict: null, status: 'awaiting_defence', created: Date.now(),
+      id: randomBytes(6).toString('hex'),
+      plaintiff: me.handle,
+      defendant: against,
+      kind: KINDS.includes(b.kind) ? b.kind : 'other',
+      title,
+      story,
+      place: clip(b.place, 80),
+      defence: null,
+      question: null,
+      answer: null,
+      verdict: null,
+      status: 'awaiting_defence',
+      created: Date.now(),
     };
     await saveCase(c);
     await redis('SADD', `cases:${c.plaintiff}`, c.id);
@@ -206,10 +261,17 @@ async function route(b) {
     const c = await loadCase(b.id, me);
     const text = clip(b.text, 1000);
     if (a === 'defend') {
-      if (c.defendant !== me.handle || c.status !== 'awaiting_defence' || !text) throw fail(400, 'Not allowed right now');
+      if (c.defendant !== me.handle || c.status !== 'awaiting_defence' || !text)
+        throw fail(400, 'Not allowed right now');
       c.defence = text;
     } else if (a === 'answer') {
-      if (c.status !== 'awaiting_answer' || c.question?.to === undefined || c[c.question.to] !== me.handle || !text) throw fail(400, 'Not allowed right now');
+      if (
+        c.status !== 'awaiting_answer' ||
+        c.question?.to === undefined ||
+        c[c.question.to] !== me.handle ||
+        !text
+      )
+        throw fail(400, 'Not allowed right now');
       c.answer = text;
     } else if (c.status !== 'judging') throw fail(400, 'Not allowed right now');
     c.status = 'judging';

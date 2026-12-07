@@ -1,4 +1,4 @@
-Contact: https://github.com/Aditiw14/RoomCourt/security/advisories/new
+Contact: https://github.com/Aditiw22/roomco/security/advisories/new
 Expires: 2027-12-01T00:00:00.000Z
 Preferred-Languages: en, hi
-Policy: https://github.com/Aditiw14/RoomCourt/blob/main/SECURITY.md
+Policy: https://github.com/Aditiw22/roomco/blob/main/SECURITY.md
