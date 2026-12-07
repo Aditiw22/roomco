@@ -7,11 +7,18 @@
 
 /* ---------- RoomCo game layer: XP, streaks, challenges, achievements, history, sazas, wheel, shared leaderboard ---------- */
 const RC = (window.RC = {});
+/**
+ * Dstr.
+ * @param {*} off - Off.
+ */
 function dstr(off = 0) {
   const d = new Date();
   d.setDate(d.getDate() + off);
   return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
 }
+/**
+ * Week key.
+ */
 function weekKey() {
   const d = new Date();
   d.setHours(0, 0, 0, 0);
@@ -35,6 +42,9 @@ const G = {
   room: { name: 'Room 214', hostel: 'Hostel H4' },
   ...store.get('game', {}),
 };
+/**
+ * Ensure week.
+ */
 function ensureWeek() {
   const k = weekKey();
   if (G.weekKey !== k) {
@@ -81,6 +91,9 @@ const CH = [
   ['peace', '3 peace check-ins', 3, 40],
   ['spins', 'Wheel ghumao 1 baar', 1, 20],
 ];
+/**
+ * Check ach.
+ */
 function checkAch() {
   ACH.forEach(([id, e, n, , t]) => {
     if (!G.ach.includes(id) && t()) {
@@ -148,6 +161,12 @@ $('#peaceBtn').addEventListener('click', () => {
   RC.bump('peace');
   RC.award(10 + Math.min(G.streak, 10) * 2, `Peace streak 🔥 ${G.streak}`);
 });
+/**
+ * Add hist.
+ * @param {string} type - Type.
+ * @param {*} t - T.
+ * @param {*} v - V.
+ */
 function addHist(type, t, v) {
   G.hist.unshift({
     type,
@@ -192,6 +211,10 @@ RC.onRoom = (r, appeal, stampTxt) => {
 };
 /* sazas (tasks from Room Court verdicts) */
 let failTarget = null;
+/**
+ * Fmt left.
+ * @param {number} ms - Ms.
+ */
 function fmtLeft(ms) {
   if (ms <= 0) {
     return 'Deadline khatam';
@@ -347,6 +370,9 @@ RC.drawWheel = (a) => {
   x.stroke();
   x.restore();
 };
+/**
+ * Spin.
+ */
 function spin() {
   if (spinning) {
     return;
@@ -387,6 +413,10 @@ function spin() {
     }
   })(t0);
 }
+/**
+ * Landed.
+ * @param {number} idx - Idx.
+ */
 function landed(idx) {
   spinning = false;
   $('#spinBtn').disabled = false;
@@ -426,6 +456,9 @@ const slug = (s) =>
     .replace(/^-|-$/g, '')
     .slice(0, 60) || 'room';
 const roomId = () => slug(`${G.room.hostel}-${G.room.name}`);
+/**
+ * My doc.
+ */
 function myDoc() {
   return {
     name: G.room.name,
@@ -440,6 +473,9 @@ function myDoc() {
 }
 let pushT = null;
 let apiRooms = false;
+/**
+ * Push room.
+ */
 function pushRoom() {
   clearTimeout(pushT);
   pushT = setTimeout(() => {
@@ -460,6 +496,10 @@ function pushRoom() {
     }
   }, 1200);
 }
+/**
+ * Rows.
+ * @param {string} mode - Mode.
+ */
 function rows(mode) {
   const wk = weekKey(),
     map = new Map();
@@ -480,6 +520,9 @@ function rows(mode) {
   list.sort((a, b) => b[key] - a[key] || b.xp - a.xp);
   return { list, key };
 }
+/**
+ * My rank.
+ */
 function myRank() {
   const { list } = rows('week');
   const i = list.findIndex((d) => d.id === roomId());

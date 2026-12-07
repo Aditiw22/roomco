@@ -7,6 +7,9 @@
 
 /* ---------- routing ---------- */
 const views = ['home', 'mess', 'room', 'wheel', 'ranks', 'me'];
+/**
+ * Route.
+ */
 function route() {
   let h = (location.hash || '#home').slice(1);
   if (h === 'docket') {
@@ -191,6 +194,9 @@ const leaks = [
 ];
 let li = -1,
   gcRun = 0;
+/**
+ * Play leak.
+ */
 function playLeak() {
   li = (li + 1) % leaks.length;
   const L = leaks[li],
@@ -290,9 +296,16 @@ const seed = [
   },
 ];
 const docket = store.get('docket', null) || seed.slice();
+/**
+ * Save docket.
+ */
 function saveDocket() {
   store.set('docket', docket);
 }
+/**
+ * Add docket.
+ * @param {Object} item - Item.
+ */
 function addDocket(item) {
   docket.unshift({
     id: `c${Date.now()}`,
@@ -314,6 +327,12 @@ $$('#filters .chip').forEach((b) =>
     sfx('pop');
   })
 );
+/**
+ * El.
+ * @param {*} tag - Tag.
+ * @param {*} cls - Cls.
+ * @param {*} txt - Txt.
+ */
 function el(tag, cls, txt) {
   const e = document.createElement(tag);
   if (cls) {
@@ -324,6 +343,9 @@ function el(tag, cls, txt) {
   }
   return e;
 }
+/**
+ * Render docket.
+ */
 function renderDocket() {
   const g = $('#docketGrid');
   g.textContent = '';
@@ -376,6 +398,9 @@ function renderDocket() {
     g.appendChild(c);
   });
 }
+/**
+ * Render mini.
+ */
 function renderMini() {
   const m = $('#docketMini');
   m.textContent = '';

@@ -58,6 +58,9 @@
     }
   }
 
+  /**
+   * Save session.
+   */
   function saveSession() {
     try {
       if (session) {
@@ -70,6 +73,12 @@
     }
   }
 
+  /**
+   * El.
+   * @param {*} tag - Tag.
+   * @param {*} props - Props.
+   * @param {...*} children - Children.
+   */
   function el(tag, props, ...children) {
     const node = document.createElement(tag);
     Object.keys(props || {}).forEach((name) => {
@@ -107,11 +116,22 @@
     });
   const categoryLabel = (key) => CATEGORIES[key] || CATEGORIES.other;
 
+  /**
+   * Set status.
+   * @param {string} message - Message.
+   * @param {*} kind - Kind.
+   */
   function setStatus(message, kind) {
     statusEl.textContent = message || '';
     statusEl.className = `fc-status${kind ? ` fc-${kind}` : ''}`;
   }
 
+  /**
+   * Api.
+   * @param {*} action - Action.
+   * @param {Object} payload - Payload.
+   * @returns {Promise<*>} Resolves when the work is done.
+   */
   async function api(action, payload) {
     const headers = { 'Content-Type': 'application/json' };
     if (session) {
@@ -137,6 +157,12 @@
     return result;
   }
 
+  /**
+   * Run.
+   * @param {*} task - Task.
+   * @param {*} successMessage - Success message.
+   * @returns {Promise<*>} Resolves when the work is done.
+   */
   async function run(task, successMessage) {
     if (busy) {
       return;
@@ -168,6 +194,10 @@
     );
   }
 
+  /**
+   * Sign out.
+   * @param {*} expired - Expired.
+   */
   function signOut(expired) {
     session = null;
     data = null;
@@ -181,6 +211,10 @@
     }
   }
 
+  /**
+   * Pending for me.
+   * @param {Object} state - State.
+   */
   function pendingForMe(state) {
     return (
       state.incoming.length +
@@ -188,6 +222,10 @@
     );
   }
 
+  /**
+   * Refresh.
+   * @returns {Promise<*>} Resolves when the work is done.
+   */
   async function refresh() {
     const next = await api('sync');
     const finished = next.cases.filter(
@@ -202,6 +240,10 @@
     }
   }
 
+  /**
+   * Refresh badge.
+   * @returns {Promise<*>} Resolves when the work is done.
+   */
   async function refreshBadge() {
     if (!session || document.hidden || Date.now() - lastBadgeAt < 60000) {
       return;
@@ -215,6 +257,9 @@
     }
   }
 
+  /**
+   * Start sync.
+   */
   function startSync() {
     stopSync();
     syncTimer = setInterval(() => {
@@ -224,6 +269,9 @@
     }, SYNC_MS);
   }
 
+  /**
+   * Stop sync.
+   */
   function stopSync() {
     clearInterval(syncTimer);
     syncTimer = null;
@@ -265,6 +313,9 @@
     }
   }
 
+  /**
+   * Header buttons.
+   */
   function headerButtons() {
     const buttons = [];
     if (session) {
@@ -298,6 +349,9 @@
     return buttons;
   }
 
+  /**
+   * Render unavailable.
+   */
   function renderUnavailable() {
     return el(
       'p',
@@ -306,6 +360,13 @@
     );
   }
 
+  /**
+   * Field.
+   * @param {string} label - Label.
+   * @param {string} id - Id.
+   * @param {*} control - Control.
+   * @param {*} hint - Hint.
+   */
   function field(label, id, control, hint) {
     if (hint) {
       control.setAttribute('aria-describedby', `${id}-hint`);
@@ -319,6 +380,13 @@
     );
   }
 
+  /**
+   * Text input.
+   * @param {string} id - Id.
+   * @param {string} key - Key.
+   * @param {string} type - Type.
+   * @param {*} extra - Extra.
+   */
   function textInput(id, key, type, extra) {
     return el('input', {
       id,
@@ -331,6 +399,9 @@
     });
   }
 
+  /**
+   * Render auth.
+   */
   function renderAuth() {
     const signingUp = authMode === 'register';
     const form = el(
@@ -408,6 +479,9 @@
     );
   }
 
+  /**
+   * Render main.
+   */
   function renderMain() {
     if (!data) {
       return el('p', { class: 'fc-note' }, 'Loading…');
@@ -725,6 +799,10 @@
     return el('ul', { class: 'fc-cases' }, data.cases.map(renderCase));
   }
 
+  /**
+   * Render case.
+   * @param {*} c - C.
+   */
   function renderCase(c) {
     const [emoji, label] = categoryLabel(c.category);
     const who = c.role === 'claimant' ? `You vs @${c.other}` : `@${c.other} vs you`;
@@ -759,6 +837,10 @@
     );
   }
 
+  /**
+   * Render case actions.
+   * @param {*} c - C.
+   */
   function renderCaseActions(c) {
     if (c.status !== 'pending') {
       return null;
@@ -826,6 +908,10 @@
     );
   }
 
+  /**
+   * Render verdict.
+   * @param {*} c - C.
+   */
   function renderVerdict(c) {
     const v = c.verdict;
     const claimant = c.role === 'claimant' ? 'You' : `@${c.other}`;
@@ -881,6 +967,9 @@
     });
   }
 
+  /**
+   * Close dialog.
+   */
   function closeDialog() {
     stopSync();
     if (typeof dialog.close === 'function') {
@@ -891,6 +980,9 @@
     fab.focus();
   }
 
+  /**
+   * Build.
+   */
   function build() {
     badgeEl = el('span', { class: 'fc-fab-badge', hidden: true, 'aria-hidden': 'true' });
     fab = el(

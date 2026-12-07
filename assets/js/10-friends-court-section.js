@@ -50,6 +50,11 @@
 @keyframes fcshake{25%{transform:translateX(-6px) rotate(-1deg)}75%{transform:translateX(6px) rotate(1deg)}}
 @media(prefers-reduced-motion:reduce){#view-friends *{animation:none!important}}`;
 
+  /**
+   * Api.
+   * @param {Object} options - Options object.
+   * @returns {Promise<*>} Resolves when the work is done.
+   */
   async function api(action, extra = {}) {
     const r = await fetch('/api/fcourt', {
       method: 'POST',
@@ -84,6 +89,9 @@
   const list = (s) =>
     `<ol class="sentences">${(s || []).map((x) => `<li>${esc(x)}</li>`).join('')}</ol>`;
 
+  /**
+   * Shell.
+   */
   function shell() {
     if (!sess) {
       sec.querySelector('#fcApp').innerHTML =
@@ -108,6 +116,9 @@
     paint();
   }
 
+  /**
+   * Paint.
+   */
   function paint() {
     if (!sess) {
       return;
@@ -141,6 +152,10 @@
     }
   }
 
+  /**
+   * Case html.
+   * @param {*} c - C.
+   */
   function caseHTML(c) {
     const me = sess.name,
       v = c.verdict,
@@ -167,6 +182,11 @@
     return `${h}</div>`;
   }
 
+  /**
+   * Refresh.
+   * @param {*} quiet - Quiet.
+   * @returns {Promise<*>} Resolves when the work is done.
+   */
   async function refresh(quiet) {
     try {
       Object.assign(data, await api('state'));
@@ -180,6 +200,14 @@
       }
     }
   }
+  /**
+   * Run.
+   * @param {HTMLElement} btn - Btn.
+   * @param {string} label - Label.
+   * @param {Function} fn - Fn.
+   * @param {*} shakeId - Shake id.
+   * @returns {Promise<*>} Resolves when the work is done.
+   */
   async function run(btn, label, fn, shakeId) {
     const old = btn.textContent;
     btn.disabled = true;
@@ -202,6 +230,11 @@
     }
   }
 
+  /**
+   * On click.
+   * @param {*} e - E.
+   * @returns {Promise<*>} Resolves when the work is done.
+   */
   async function onClick(e) {
     const b = e.target.closest('[data-act]');
     if (!b) {
@@ -288,6 +321,9 @@
     }
   }
 
+  /**
+   * Hide old button.
+   */
   function hideOldButton() {
     document.querySelectorAll('button,a').forEach((el) => {
       if (
@@ -303,6 +339,9 @@
     });
   }
 
+  /**
+   * Routing.
+   */
   function routing() {
     const sync = () => {
       const on = location.hash === '#friends';
@@ -335,6 +374,9 @@
     }, 15000);
   }
 
+  /**
+   * Build.
+   */
   function build() {
     if ($('#view-friends')) {
       return;

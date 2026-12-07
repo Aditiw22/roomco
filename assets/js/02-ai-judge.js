@@ -10,6 +10,10 @@ let aiOn = false;
 const samplePromise = (
   window.claude && window.claude.use ? window.claude.use('sample') : Promise.resolve(null)
 ).catch(() => null);
+/**
+ * Set ai.
+ * @param {*} on - On.
+ */
 function setAI(on) {
   aiOn = on;
   $('#aiPill').classList.toggle('on', on);
@@ -40,6 +44,10 @@ const aiReady = samplePromise
     setAI(!!m);
     return m;
   });
+/**
+ * Shrink.
+ * @param {*} file - File.
+ */
 function shrink(file) {
   return new Promise((res, rej) => {
     const img = new Image(),
@@ -60,6 +68,11 @@ function shrink(file) {
     img.src = u;
   });
 }
+/**
+ * Ask judge.
+ * @param {Object} options - Options object.
+ * @returns {Promise<*>} Resolves when the work is done.
+ */
 async function askJudge(prompt, { images, fresh } = {}) {
   const mode = await aiReady;
   if (!mode) {
@@ -125,6 +138,10 @@ async function askJudge(prompt, { images, fresh } = {}) {
     return null;
   }
 }
+/**
+ * Has image support.
+ * @returns {Promise<*>} Resolves when the work is done.
+ */
 async function hasImageSupport() {
   if ((await aiReady) === 'api') {
     return true;

@@ -1,6 +1,11 @@
 // Shared helpers for serverless endpoints (underscore prefix = not deployed as a route)
 const hits = new Map();
 
+/**
+ * Sanitize.
+ * @param {*} input - Input.
+ * @param {number} max - Max.
+ */
 function sanitize(input, max = 1000) {
   if (typeof input !== 'string') {
     return '';
@@ -15,6 +20,13 @@ function sanitize(input, max = 1000) {
   );
 }
 
+/**
+ * Rate limit.
+ * @param {*} ip - Ip.
+ * @param {number} limit - Limit.
+ * @param {*} windowMs - Window ms.
+ * @param {*} now - Now.
+ */
 function rateLimit(ip, limit = 20, windowMs = 60000, now = Date.now()) {
   const rec = hits.get(ip) || { count: 0, start: now };
   if (now - rec.start > windowMs) {
@@ -26,12 +38,20 @@ function rateLimit(ip, limit = 20, windowMs = 60000, now = Date.now()) {
   return rec.count <= limit;
 }
 
+/**
+ * Client ip.
+ * @param {*} req - Req.
+ */
 function clientIp(req) {
   return String((req.headers && req.headers['x-forwarded-for']) || 'unknown')
     .split(',')[0]
     .trim();
 }
 
+/**
+ * Guard.
+ * @param {Object} options - Options object.
+ */
 function guard(req, res, { maxBody = 100000 } = {}) {
   if (!rateLimit(clientIp(req))) {
     res.status(429).json({ error: 'Too many requests. Slow down, judge is tired.' });
@@ -50,6 +70,11 @@ const IMAGE_DATA_URL = /^data:image\/(?:png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=
 const PURE_BASE64 = /^[A-Za-z0-9+/=\r\n]+$/;
 const MIN_RAW_IMAGE_LENGTH = 20000;
 
+/**
+ * Clean text.
+ * @param {string} text - Text.
+ * @param {number} max - Max.
+ */
 function cleanText(text, max) {
   return (
     text

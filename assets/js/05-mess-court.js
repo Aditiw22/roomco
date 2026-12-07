@@ -31,6 +31,10 @@ dishes.forEach(([id, lab]) => {
 });
 let messFile = null,
   previewURL = null;
+/**
+ * Set photo.
+ * @param {*} f - F.
+ */
 function setPhoto(f) {
   if (f && !/^image\//.test(f.type)) {
     toast('Sirf photo chalegi bhai');
@@ -115,6 +119,9 @@ const localRoasts = {
   ],
 };
 const dishName = () => dishes.find((d) => d[0] === dish)[1].replace(/^\S+\s/, '');
+/**
+ * Local mess.
+ */
 function localMess() {
   const good = dish === 'rajma';
   const score = good ? +(7.5 + Math.random() * 2).toFixed(1) : +(1 + Math.random() * 4).toFixed(1);
@@ -134,6 +141,10 @@ function localMess() {
     : `Respected Warden Sir/Ma'am,\n\nAaj ke ${dishName()} ne students ke dil aur pet dono tod diye. Swaad ka koi saboot nahi mila aur kai students ne Maggi ka sahara liya. Kripya mess committee ki emergency meeting bulayein aur khaane ki quality check karwayein.\n\nDhanyavaad,\nEk Bhookha Student`;
   return { score, verdict, headline: head, roast: pick(localRoasts[dish]), charges, complaint };
 }
+/**
+ * Clean mess.
+ * @param {*} r - R.
+ */
 function cleanMess(r) {
   if (!r || typeof r !== 'object') {
     return null;
@@ -158,6 +169,11 @@ function cleanMess(r) {
 }
 let lastMess = null,
   caseNo = 48;
+/**
+ * Count up.
+ * @param {HTMLElement} node - Node.
+ * @param {*} to - To.
+ */
 function countUp(node, to) {
   if (reduced) {
     node.textContent = to.toFixed(1);
@@ -173,6 +189,12 @@ function countUp(node, to) {
     }
   })(t0);
 }
+/**
+ * Stamp it.
+ * @param {HTMLElement} node - Node.
+ * @param {string} text - Text.
+ * @param {*} cls - Cls.
+ */
 function stampIt(node, text, cls) {
   node.className = `stamp ${cls}`;
   node.textContent = text;
@@ -180,6 +202,11 @@ function stampIt(node, text, cls) {
   node.classList.add('in');
   setTimeout(() => sfx('stamp'), 220);
 }
+/**
+ * Render mess.
+ * @param {*} r - R.
+ * @param {boolean} isAI - Is ai.
+ */
 function renderMess(r, isAI) {
   lastMess = r;
   $('#mvEx').textContent = isAI ? 'AI verdict' : 'Offline verdict';
@@ -202,6 +229,11 @@ function renderMess(r, isAI) {
   }
   RC.onMess(r);
 }
+/**
+ * Run mess.
+ * @param {*} fresh - Fresh.
+ * @returns {Promise<*>} Resolves when the work is done.
+ */
 async function runMess(fresh) {
   const btns = [$('#messGo'), $('#messAgain')];
   btns.forEach((b) => (b.disabled = true));

@@ -59,11 +59,24 @@ const clean = (value, max) =>
 
 const one = async (cfg, command) => (await redis(cfg, [command]))[0];
 
+/**
+ * Get user.
+ * @param {*} cfg - Cfg.
+ * @param {string} name - Name.
+ * @returns {Promise<*>} Resolves when the work is done.
+ */
 async function getUser(cfg, name) {
   const raw = name ? await one(cfg, ['GET', key.user(name)]) : null;
   return raw ? JSON.parse(raw) : null;
 }
 
+/**
+ * Load cases.
+ * @param {*} cfg - Cfg.
+ * @param {string} username - Username.
+ * @param {number} limit - Limit.
+ * @returns {Promise<*>} Resolves when the work is done.
+ */
 async function loadCases(cfg, username, limit = 50) {
   const ids = await one(cfg, ['ZREVRANGE', key.cases(username), 0, limit - 1]);
   if (!Array.isArray(ids) || ids.length === 0) {
@@ -79,6 +92,12 @@ async function loadCases(cfg, username, limit = 50) {
   return cases;
 }
 
+/**
+ * Load case.
+ * @param {*} cfg - Cfg.
+ * @param {string} id - Id.
+ * @returns {Promise<*>} Resolves when the work is done.
+ */
 async function loadCase(cfg, id) {
   const raw = /^[a-f0-9]{16}$/.test(id) ? await one(cfg, ['GET', key.item(id)]) : null;
   if (!raw) {
@@ -90,6 +109,12 @@ async function loadCase(cfg, id) {
 const saveCase = (cfg, c) =>
   redis(cfg, [['SET', key.item(c.id), JSON.stringify(c), 'EX', CASE_TTL]]);
 
+/**
+ * Shape case.
+ * @param {*} c - C.
+ * @param {*} me - Me.
+ * @param {*} now - Now.
+ */
 function shapeCase(c, me, now = Date.now()) {
   const role = c.claimant === me ? 'claimant' : 'defendant';
   return {
@@ -116,6 +141,11 @@ async function status() {
   return { configured: true };
 }
 
+/**
+ * Register.
+ * @param {Object} options - Options object.
+ * @returns {Promise<*>} Resolves when the work is done.
+ */
 async function register({ cfg, body, ip }) {
   if (!rateLimit(`reg:${ip}`, 20, 3600000)) {
     fail(429, 'Too many sign-ups from this network. Try again later.');
@@ -136,6 +166,11 @@ async function register({ cfg, body, ip }) {
   return { token: auth.signToken(username, auth.secretFor(cfg)), user: username };
 }
 
+/**
+ * Login.
+ * @param {Object} options - Options object.
+ * @returns {Promise<*>} Resolves when the work is done.
+ */
 async function login({ cfg, body, ip }) {
   if (!rateLimit(`login:${ip}`, 60, 60000)) {
     fail(429, 'Too many attempts. Try again in a minute.');
@@ -189,6 +224,11 @@ async function sync({ cfg, me }) {
   };
 }
 
+/**
+ * Badge.
+ * @param {Object} options - Options object.
+ * @returns {Promise<*>} Resolves when the work is done.
+ */
 async function badge({ cfg, me }) {
   const [requests, waiting] = await redis(cfg, [
     ['SCARD', key.incoming(me)],
@@ -197,6 +237,13 @@ async function badge({ cfg, me }) {
   return { requests, waiting };
 }
 
+/**
+ * Make friends.
+ * @param {*} cfg - Cfg.
+ * @param {*} a - A.
+ * @param {*} b - B.
+ * @returns {Promise<*>} Resolves when the work is done.
+ */
 async function makeFriends(cfg, a, b) {
   await redis(cfg, [
     ['SADD', key.friends(a), b],
@@ -208,6 +255,11 @@ async function makeFriends(cfg, a, b) {
   ]);
 }
 
+/**
+ * Friend request.
+ * @param {Object} options - Options object.
+ * @returns {Promise<*>} Resolves when the work is done.
+ */
 async function friendRequest({ cfg, me, body }) {
   if (!rateLimit(`frreq:${me}`, 20, 3600000)) {
     fail(429, 'Too many friend requests. Try again later.');
@@ -244,6 +296,11 @@ async function friendRequest({ cfg, me, body }) {
   return { result: 'requested' };
 }
 
+/**
+ * Friend accept.
+ * @param {Object} options - Options object.
+ * @returns {Promise<*>} Resolves when the work is done.
+ */
 async function friendAccept({ cfg, me, body }) {
   const from = auth.normalizeUsername(body.from);
   const [pending, count] = await redis(cfg, [
@@ -260,6 +317,11 @@ async function friendAccept({ cfg, me, body }) {
   return { result: 'friends' };
 }
 
+/**
+ * Friend decline.
+ * @param {Object} options - Options object.
+ * @returns {Promise<*>} Resolves when the work is done.
+ */
 async function friendDecline({ cfg, me, body }) {
   const from = auth.normalizeUsername(body.from);
   if (from) {
@@ -271,6 +333,11 @@ async function friendDecline({ cfg, me, body }) {
   return { result: 'declined' };
 }
 
+/**
+ * Friend cancel.
+ * @param {Object} options - Options object.
+ * @returns {Promise<*>} Resolves when the work is done.
+ */
 async function friendCancel({ cfg, me, body }) {
   const to = auth.normalizeUsername(body.to);
   if (to) {
@@ -282,6 +349,11 @@ async function friendCancel({ cfg, me, body }) {
   return { result: 'cancelled' };
 }
 
+/**
+ * Friend remove.
+ * @param {Object} options - Options object.
+ * @returns {Promise<*>} Resolves when the work is done.
+ */
 async function friendRemove({ cfg, me, body }) {
   const other = auth.normalizeUsername(body.user);
   if (other) {
@@ -348,6 +420,15 @@ async function caseFile({ cfg, me, body }) {
   return { case: shapeCase(c, me) };
 }
 
+/**
+ * Finish case.
+ * @param {*} cfg - Cfg.
+ * @param {*} c - C.
+ * @param {*} me - Me.
+ * @param {*} defense - Defense.
+ * @param {*} defaulted - Defaulted.
+ * @returns {Promise<*>} Resolves when the work is done.
+ */
 async function finishCase(cfg, c, me, defense, defaulted) {
   c.defense = defense;
   c.responded = Date.now();
@@ -359,6 +440,11 @@ async function finishCase(cfg, c, me, defense, defaulted) {
   return { case: shapeCase(c, me) };
 }
 
+/**
+ * Case respond.
+ * @param {Object} options - Options object.
+ * @returns {Promise<*>} Resolves when the work is done.
+ */
 async function caseRespond({ cfg, me, body }) {
   const c = await loadCase(cfg, clean(body.id, 16));
   if (c.defendant !== me) {
@@ -374,6 +460,11 @@ async function caseRespond({ cfg, me, body }) {
   return finishCase(cfg, c, me, defense, false);
 }
 
+/**
+ * Case default.
+ * @param {Object} options - Options object.
+ * @returns {Promise<*>} Resolves when the work is done.
+ */
 async function caseDefault({ cfg, me, body }) {
   const c = await loadCase(cfg, clean(body.id, 16));
   if (c.claimant !== me) {
@@ -388,6 +479,11 @@ async function caseDefault({ cfg, me, body }) {
   return finishCase(cfg, c, me, '(No defence was filed. Judged in absentia.)', true);
 }
 
+/**
+ * Case withdraw.
+ * @param {Object} options - Options object.
+ * @returns {Promise<*>} Resolves when the work is done.
+ */
 async function caseWithdraw({ cfg, me, body }) {
   const c = await loadCase(cfg, clean(body.id, 16));
   if (c.claimant !== me) {
@@ -419,6 +515,10 @@ const PRIVATE_ACTIONS = {
   case_withdraw: caseWithdraw,
 };
 
+/**
+ * Parse body.
+ * @param {*} req - Req.
+ */
 function parseBody(req) {
   let body = req.body;
   if (typeof body === 'string') {

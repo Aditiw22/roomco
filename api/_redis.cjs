@@ -18,6 +18,12 @@ function config() {
   return url && token ? { url: url.replace(/\/$/, ''), token } : null;
 }
 
+/**
+ * Redis.
+ * @param {*} cfg - Cfg.
+ * @param {*} commands - Commands.
+ * @returns {Promise<*>} Resolves when the work is done.
+ */
 async function redis(cfg, commands) {
   const response = await fetch(`${cfg.url}/pipeline`, {
     method: 'POST',

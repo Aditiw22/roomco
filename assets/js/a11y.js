@@ -5,6 +5,9 @@
  */
 
 (function () {
+  /**
+   * Init.
+   */
   function init() {
     const d = document;
     if (!d.documentElement.lang) {

@@ -49,6 +49,12 @@
   let uid = 0,
     lastFocus = null;
 
+  /**
+   * H.
+   * @param {*} tag - Tag.
+   * @param {*} attrs - Attrs.
+   * @param {...*} kids - Kids.
+   */
   function h(tag, attrs, ...kids) {
     const e = document.createElement(tag);
     for (const [n, v] of Object.entries(attrs || {})) {
@@ -82,6 +88,12 @@
     return h('div', { class: 'fa-field' }, h('label', { for: el.id, text: label }), el);
   };
 
+  /**
+   * Api.
+   * @param {*} action - Action.
+   * @param {Object} data - Data.
+   * @returns {Promise<*>} Resolves when the work is done.
+   */
   async function api(action, data) {
     const r = await fetch('/api/friends', {
       method: 'POST',
@@ -102,6 +114,10 @@
     }
     return j;
   }
+  /**
+   * Apply snap.
+   * @param {number} j - J.
+   */
   function applySnap(j) {
     S.me = j.me || S.me;
     S.friends = j.friends || [];
@@ -114,6 +130,10 @@
     S.sig = JSON.stringify(rest);
   }
   const refresh = async () => applySnap(await api('state'));
+  /**
+   * Logout.
+   * @param {string} msg - Msg.
+   */
   function logout(msg) {
     S.token = null;
     S.me = null;
@@ -124,6 +144,13 @@
     S.msg = msg || '';
     render();
   }
+  /**
+   * Act.
+   * @param {*} action - Action.
+   * @param {Object} data - Data.
+   * @param {*} note - Note.
+   * @returns {Promise<*>} Resolves when the work is done.
+   */
   async function act(action, data, note) {
     S.msg = note || 'Working…';
     paintMsg();
@@ -152,6 +179,9 @@
     (c.status === 'cross_exam' && !c.answered[c.role]);
 
   // ---------- views ----------
+  /**
+   * View auth.
+   */
   function viewAuth() {
     const u = h('input', {
       id: 'fa-u',
@@ -207,6 +237,9 @@
     );
   }
 
+  /**
+   * View friends.
+   */
   function viewFriends() {
     const inp = h('input', {
       maxlength: 20,
@@ -276,6 +309,9 @@
     );
   }
 
+  /**
+   * View file.
+   */
   function viewFile() {
     if (!S.friends.length) {
       return h('p', {
@@ -335,6 +371,9 @@
     );
   }
 
+  /**
+   * View cases.
+   */
   function viewCases() {
     if (S.openId) {
       const c = S.cases.find((x) => x.id === S.openId);
@@ -387,6 +426,10 @@
       extra ? h('small', { text: extra }) : null
     );
 
+  /**
+   * View case.
+   * @param {*} c - C.
+   */
   function viewCase(c) {
     const me = c.role,
       out = [];
@@ -735,14 +778,23 @@
     }
   });
 
+  /**
+   * Paint msg.
+   */
   function paintMsg() {
     live.textContent = S.msg || '';
   }
+  /**
+   * Badge.
+   */
   function badge() {
     const n = S.incoming.length + S.cases.filter(myTurn).length;
     badgeEl.textContent = n;
     badgeEl.hidden = !S.token || !n;
   }
+  /**
+   * Render.
+   */
   function render() {
     body.replaceChildren();
     userChip.textContent = S.token ? `@${S.me}` : '';
@@ -761,6 +813,9 @@
     paintMsg();
     badge();
   }
+  /**
+   * Open.
+   */
   function open() {
     lastFocus = document.activeElement;
     overlay.hidden = false;
@@ -773,6 +828,9 @@
     }
     closeBtn.focus();
   }
+  /**
+   * Close.
+   */
   function close() {
     overlay.hidden = true;
     document.body.classList.remove('fa-lock');
@@ -781,6 +839,10 @@
     }
   }
 
+  /**
+   * Tick.
+   * @returns {Promise<*>} Resolves when the work is done.
+   */
   async function tick() {
     if (S.token && !document.hidden) {
       try {

@@ -12,6 +12,10 @@ const MIN_PASSCODE_LENGTH = 6;
 const MAX_PASSCODE_LENGTH = 100;
 const TOKEN_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 
+/**
+ * Normalize username.
+ * @param {string} value - Value.
+ */
 function normalizeUsername(value) {
   const name = String(value === undefined || value === null ? '' : value)
     .trim()
@@ -19,6 +23,10 @@ function normalizeUsername(value) {
   return USERNAME_RE.test(name) ? name : '';
 }
 
+/**
+ * Valid passcode.
+ * @param {string} value - Value.
+ */
 function validPasscode(value) {
   return (
     typeof value === 'string' &&
@@ -27,6 +35,10 @@ function validPasscode(value) {
   );
 }
 
+/**
+ * Secret for.
+ * @param {*} cfg - Cfg.
+ */
 function secretFor(cfg) {
   return (
     process.env.AUTH_SECRET ||
@@ -34,11 +46,24 @@ function secretFor(cfg) {
   );
 }
 
+/**
+ * Hash passcode.
+ * @param {*} passcode - Passcode.
+ * @param {*} saltHex - Salt hex.
+ * @returns {Promise<*>} Resolves when the work is done.
+ */
 async function hashPasscode(passcode, saltHex = crypto.randomBytes(16).toString('hex')) {
   const key = await scrypt(passcode, Buffer.from(saltHex, 'hex'), 32);
   return { salt: saltHex, hash: key.toString('hex') };
 }
 
+/**
+ * Verify passcode.
+ * @param {*} passcode - Passcode.
+ * @param {*} saltHex - Salt hex.
+ * @param {*} hashHex - Hash hex.
+ * @returns {Promise<*>} Resolves when the work is done.
+ */
 async function verifyPasscode(passcode, saltHex, hashHex) {
   const key = await scrypt(passcode, Buffer.from(saltHex, 'hex'), 32);
   const expected = Buffer.from(hashHex, 'hex');
@@ -47,6 +72,12 @@ async function verifyPasscode(passcode, saltHex, hashHex) {
 
 const sign = (body, secret) => crypto.createHmac('sha256', secret).update(body).digest('base64url');
 
+/**
+ * Sign token.
+ * @param {string} username - Username.
+ * @param {*} secret - Secret.
+ * @param {*} now - Now.
+ */
 function signToken(username, secret, now = Date.now()) {
   const body = Buffer.from(JSON.stringify({ u: username, exp: now + TOKEN_TTL_MS })).toString(
     'base64url'
@@ -54,6 +85,12 @@ function signToken(username, secret, now = Date.now()) {
   return `${body}.${sign(body, secret)}`;
 }
 
+/**
+ * Verify token.
+ * @param {*} token - Token.
+ * @param {*} secret - Secret.
+ * @param {*} now - Now.
+ */
 function verifyToken(token, secret, now = Date.now()) {
   if (typeof token !== 'string') {
     return null;
@@ -75,6 +112,10 @@ function verifyToken(token, secret, now = Date.now()) {
   }
 }
 
+/**
+ * Bearer token.
+ * @param {*} req - Req.
+ */
 function bearerToken(req) {
   const header = (req.headers && req.headers.authorization) || '';
   return header.startsWith('Bearer ') ? header.slice(7) : '';

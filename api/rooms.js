@@ -21,6 +21,11 @@ const MAX_REQUEST_BYTES = 40000;
 
 const hashId = (id) => crypto.createHash('sha256').update(id).digest('hex').slice(0, 32);
 
+/**
+ * List rooms.
+ * @param {*} cfg - Cfg.
+ * @returns {Promise<*>} Resolves when the work is done.
+ */
 async function listRooms(cfg) {
   const [members] = await redis(cfg, [['SMEMBERS', INDEX_KEY]]);
   if (!Array.isArray(members) || members.length === 0) {
@@ -46,6 +51,10 @@ async function listRooms(cfg) {
   return rooms.slice(0, MAX_LIST);
 }
 
+/**
+ * Read body.
+ * @param {*} req - Req.
+ */
 function readBody(req) {
   let body = req.body;
   if (typeof body === 'string') {
@@ -58,6 +67,13 @@ function readBody(req) {
   return body && typeof body === 'object' && !Array.isArray(body) ? body : null;
 }
 
+/**
+ * Save room.
+ * @param {*} cfg - Cfg.
+ * @param {*} req - Req.
+ * @param {*} res - Res.
+ * @returns {Promise<*>} Resolves when the work is done.
+ */
 async function saveRoom(cfg, req, res) {
   const size = Number((req.headers && req.headers['content-length']) || 0);
   if (size > MAX_REQUEST_BYTES) {

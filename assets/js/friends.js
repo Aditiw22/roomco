@@ -79,6 +79,11 @@
     return e;
   };
 
+  /**
+   * Api.
+   * @param {Object} options - Options object.
+   * @returns {Promise<*>} Resolves when the work is done.
+   */
   async function api(action, data = {}) {
     const r = await fetch(API, {
       method: 'POST',
@@ -91,12 +96,22 @@
     }
     return j;
   }
+  /**
+   * Refresh.
+   * @returns {Promise<*>} Resolves when the work is done.
+   */
   async function refresh() {
     const j = await api('me');
     S.me = j.me;
     S.friends = j.friends;
     S.cases = j.cases;
   }
+  /**
+   * Act.
+   * @param {*} action - Action.
+   * @param {Object} data - Data.
+   * @returns {Promise<*>} Resolves when the work is done.
+   */
   async function act(action, data) {
     try {
       await api(action, data);
@@ -104,6 +119,10 @@
       await refresh().catch(() => {});
     }
   }
+  /**
+   * Logout.
+   * @param {*} quiet - Quiet.
+   */
   function logout(quiet) {
     S.token = null;
     S.me = null;
@@ -113,6 +132,11 @@
       S.msg = 'Signed out.';
     }
   }
+  /**
+   * Run.
+   * @param {Function} fn - Fn.
+   * @returns {Promise<*>} Resolves when the work is done.
+   */
   async function run(fn) {
     S.msg = '';
     try {
@@ -132,6 +156,9 @@
   const cur = () => S.cases.find((c) => c.id === S.open);
   const sig = (c) => c && `${c.status}${c.defence ? 1 : 0}${c.answer ? 1 : 0}`;
 
+  /**
+   * Auth view.
+   */
   function authView() {
     const reg = S.mode === 'register';
     return h(
@@ -182,6 +209,9 @@
     );
   }
 
+  /**
+   * Cases view.
+   */
   function casesView() {
     return h(
       'div',
@@ -217,6 +247,9 @@
     );
   }
 
+  /**
+   * Friends view.
+   */
   function friendsView() {
     return h(
       'div',
@@ -261,6 +294,9 @@
     );
   }
 
+  /**
+   * File view.
+   */
   function fileView() {
     if (!S.friends.length) {
       return h('p', {}, 'Add a friend first, then you can file a case.');
@@ -323,6 +359,10 @@
     );
   }
 
+  /**
+   * Verdict card.
+   * @param {*} c - C.
+   */
   function verdictCard(c) {
     const v = c.verdict,
       pb = v.plaintiffBlame,
@@ -370,6 +410,9 @@
     );
   }
 
+  /**
+   * Case view.
+   */
   function caseView() {
     const c = cur();
     if (!c) {
@@ -457,6 +500,9 @@
     return h('div', {}, parts);
   }
 
+  /**
+   * Main view.
+   */
   function mainView() {
     const tabs = [
       ['cases', '⚖️ Cases'],
@@ -514,6 +560,9 @@
     );
   }
 
+  /**
+   * Draw.
+   */
   function draw() {
     if (!panel) {
       return;
@@ -531,6 +580,10 @@
   }
 
   // ---- tab placement: Room Court > Friends Court > Mess Court ----
+  /**
+   * Find tab.
+   * @param {*} re - Re.
+   */
   function findTab(re) {
     const all = [...document.querySelectorAll('button,a,[role=tab],li,div,span')].filter(
       (e) => e.textContent.length < 40 && re.test(e.textContent) && !e.closest('[data-fc]')
@@ -542,6 +595,9 @@
     );
   }
 
+  /**
+   * Kill old.
+   */
   function killOld() {
     document
       .querySelectorAll(
@@ -557,6 +613,9 @@
       });
   }
 
+  /**
+   * Show.
+   */
   function show() {
     if (shown) {
       return;
@@ -611,6 +670,9 @@
     draw();
   }
 
+  /**
+   * Hide.
+   */
   function hide() {
     if (!shown) {
       return;
@@ -625,6 +687,9 @@
     tab.removeAttribute('aria-current');
   }
 
+  /**
+   * Mount.
+   */
   function mount() {
     const mess = findTab(/mess\s*court/i);
     if (!mess) {
@@ -677,6 +742,9 @@
     return true;
   }
 
+  /**
+   * Init.
+   */
   function init() {
     panel = h('section', {
       class: 'fc-panel',

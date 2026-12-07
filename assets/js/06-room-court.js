@@ -44,6 +44,9 @@ const nm = () => ({
   a: $('#nameA').value.trim() || 'Roomie A',
   b: $('#nameB').value.trim() || 'Roomie B',
 });
+/**
+ * Sync names.
+ */
 function syncNames() {
   const n = nm();
   $('#labA').textContent = n.a;
@@ -59,6 +62,10 @@ const exps = [
   { item: 'Wi-Fi recharge', amt: 399, by: 'B' },
   { item: 'Doodh + bread', amt: 96, by: 'A' },
 ];
+/**
+ * Render exp.
+ * @param {*} focusLast - Focus last.
+ */
 function renderExp(focusLast) {
   const L = $('#expList');
   L.textContent = '';
@@ -127,6 +134,9 @@ $('#addExp').addEventListener('click', () => {
   settle();
   sfx('pop');
 });
+/**
+ * Calc settle.
+ */
 function calcSettle() {
   const n = nm();
   const total = exps.reduce((s, x) => s + (Number(x.amt) || 0), 0);
@@ -139,6 +149,9 @@ function calcSettle() {
     ? { text: `${n.b} → ${n.a} ko dega`, amt: diff, total }
     : { text: `${n.a} → ${n.b} ko dega`, amt: -diff, total };
 }
+/**
+ * Settle.
+ */
 function settle() {
   const s = calcSettle();
   $('#settleText').textContent = `${s.text} · total ${rupee(s.total)}`;
@@ -163,6 +176,9 @@ const moodText = {
   senior: 'a chill final-year senior who settles fights with bro-logic and chai',
   savage: 'a savage Gen-Z roast judge who is brutally funny but fair',
 };
+/**
+ * Local room.
+ */
 function localRoom() {
   const n = nm();
   const fa = Math.round(25 + Math.random() * 50);
@@ -184,6 +200,10 @@ function localRoom() {
     ]),
   };
 }
+/**
+ * Clean room.
+ * @param {*} r - R.
+ */
 function cleanRoom(r) {
   if (!r || typeof r !== 'object') {
     return null;
@@ -206,6 +226,12 @@ function cleanRoom(r) {
   };
 }
 let lastRoom = null;
+/**
+ * Render room.
+ * @param {*} r - R.
+ * @param {boolean} isAI - Is ai.
+ * @param {*} appeal - Appeal.
+ */
 function renderRoom(r, isAI, appeal) {
   const n = nm();
   lastRoom = r;
@@ -242,6 +268,11 @@ function renderRoom(r, isAI, appeal) {
   setTimeout(() => sfx('win'), 300);
   RC.onRoom(r, appeal, txt);
 }
+/**
+ * Run room.
+ * @param {*} appeal - Appeal.
+ * @returns {Promise<*>} Resolves when the work is done.
+ */
 async function runRoom(appeal) {
   const btns = [$('#roomGo'), $('#appealBtn')];
   btns.forEach((b) => (b.disabled = true));
