@@ -1,0 +1,12 @@
+node_modules/
+.env
+.env.local
+.vercel/
+*.zip
+.DS_Store
+
+.backup/
+*.roomco-backup
+
+.backup/
+*.roomco-backup

@@ -1,0 +1,473 @@
+<!doctype html><html lang="en-IN"><head>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="viewport" content="width=device-width, initial-scale=1"><meta charset=utf8><meta name=viewport content="width=device-width, initial-scale=1, viewport-fit=cover"><link rel="stylesheet" href="/assets/css/styles.css">
+<link rel="stylesheet" href="/assets/css/a11y.css">
+<meta name="description" content="RoomCo: AI-powered hostel court for mess food and roommate disputes.">
+<meta name="theme-color" content="#0f172a">
+<meta property="og:type" content="website">
+<meta property="og:title" content="RoomCo">
+<meta property="og:description" content="RoomCo: AI-powered hostel court for mess food and roommate disputes.">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="RoomCo">
+<meta name="twitter:description" content="RoomCo: AI-powered hostel court for mess food and roommate disputes.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🏛️%3C/text%3E%3C/svg%3E">
+</head><body>
+<title>RoomCo</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Manrope:wght@500;600;700;800&family=Caveat+Brush&display=swap" rel="stylesheet">
+
+
+<header class="top">
+  <div class="wrap">
+    <a class="logo" href="#home" aria-label="RoomCo home">
+      <svg class="logo-svg" viewBox="0 0 64 64" aria-hidden="true"><g stroke="#1A1433" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><rect x="4" y="6" width="54" height="54" rx="15" fill="#C8F23A" transform="rotate(-7 31 33)"/><path d="M14 32 L18 15 L26 24 L32 10 L38 24 L46 15 L50 32 Z" fill="#FF3D8B"/><rect x="17" y="32" width="30" height="21" rx="3" fill="#FFFFFF"/><path d="M25 37 l2.5 10 l4.5-7 l4.5 7 l2.5-10" fill="none"/><path d="M53 9 c3 5 4 7 4 9 a4 4 0 0 1 -8 0 c0-2 1-4 4-9z" fill="#8CDBFF"/></g></svg>
+      <span class="wm"><span class="wm-main">Room<span class="co">Co</span></span><small>pls let us win 🥺</small></span>
+    </a>
+    <nav class="tabs" aria-label="Sections">
+      <a class="tab" href="#home" data-tab="home">🏠 Home</a>
+      <a class="tab" href="#mess" data-tab="mess">🍛 Mess Court</a>
+      <a class="tab" href="#room" data-tab="room">🛏️ Room Court</a>
+      <a class="tab" href="#wheel" data-tab="wheel">🎡 Saza Wheel</a>
+      <a class="tab" href="#ranks" data-tab="ranks">🏆 Ranks</a>
+      <a class="tab" href="#me" data-tab="me">😎 Mera Room</a>
+    </nav>
+    <div class="top-tools">
+      <span class="ai-pill" id="aiPill"><i></i><span id="aiText">Judge aa rahe hain…</span></span>
+      <a class="me-chip" href="#me" id="meChip" hidden><span id="meAv">😎</span><b id="meName">You</b></a>
+      <button class="icon-btn" id="soundBtn" aria-label="Sound settings" title="Sounds">🎧</button>
+    </div>
+  </div>
+</header>
+
+<main>
+<!-- HOME -->
+<section class="view" id="view-home">
+  <div class="hero">
+    <div class="wrap">
+      <div class="hero-grid">
+        <div>
+          <div class="eyebrow">Hostel ka apna supreme court</div>
+          <h1>Objection,<br><em>bhai.</em></h1>
+          <p class="sub">Mess ka khaana ho ya roommate ka drama, har hostel crime ka verdict 30 second mein. AI judge, zero mercy.</p>
+          <div class="ctas">
+            <a class="btn" href="#mess">🍛 Mess Court</a>
+            <a class="btn lime" href="#room">🛏️ Room Court</a>
+          </div>
+        </div>
+        <div class="gavel-box">
+          <button class="gavel" id="gavel" aria-label="Bang the gavel">
+            <svg viewBox="0 0 120 120" aria-hidden="true"><g stroke="#1A1433" stroke-width="5" stroke-linejoin="round"><rect x="24" y="22" width="56" height="30" rx="8" transform="rotate(-35 52 37)" fill="#FF3D8B"/><rect x="52" y="48" width="12" height="58" rx="5" transform="rotate(-35 58 77)" fill="#FFFFFF"/><rect x="14" y="96" width="62" height="12" rx="5" fill="#C8F23A"/></g></svg>
+          </button>
+          <div class="order-count" id="orderCount">Tap karo, order maango 👆</div>
+        </div>
+      </div>
+    </div>
+    <div class="stickers" aria-hidden="true">
+      <div class="sticker p" style="left:58%;top:8%;--rot:6deg">bhai ₹50 de 🥺</div>
+      <div class="sticker l hide-m" style="left:44%;top:70%;--rot:-5deg">kal pakka 🤞</div>
+      <div class="sticker s" style="left:72%;top:84%;--rot:3deg">seen 2:47 AM 👀</div>
+      <div class="sticker hide-m" style="left:46%;top:4%;--rot:-3deg">mess = jail 🔒</div>
+      <div class="sticker p hide-m" style="left:84%;top:4%;--rot:-8deg">roomie 🚩🚩</div>
+      <div class="sticker l" style="left:80%;top:60%;--rot:9deg">Maggi chor 🍜</div>
+    </div>
+    <div class="drag-hint" aria-hidden="true">stickers drag karke dekho ↗</div>
+  </div>
+
+  <div class="ticker" aria-label="Hostel headlines">
+    <div class="ticker-track" id="ticker"></div>
+  </div>
+
+  <div class="wrap">
+    <div class="stat-strip">
+      <div class="card stat">
+        <div class="label">Level <span id="stLevel">1</span> · <span id="stTitle">Fresher</span></div>
+        <div class="big"><span id="stXp">0</span> XP</div>
+        <div class="xpbar"><i id="stBar" style="width:0%"></i></div>
+        <small style="font-weight:700;color:var(--muted)" id="stNext">50 XP to next level</small>
+      </div>
+      <div class="card stat">
+        <div class="label">Peace streak</div>
+        <div class="big"><span class="flame" aria-hidden="true">🔥</span> <span id="stStreak">0</span> din</div>
+        <button class="btn lime sm" id="peaceBtn">🕊️ Aaj jhagda nahi hua</button>
+      </div>
+      <div class="card stat">
+        <div class="label">Is hafte ka rank</div>
+        <div class="big" id="stRank">#–</div>
+        <a href="#ranks">Leaderboard dekho →</a>
+      </div>
+      <div class="card stat">
+        <div class="label">Pending sazas</div>
+        <div class="big" id="stTasks">0</div>
+        <a href="#wheel">Saza tracker →</a>
+      </div>
+    </div>
+    <div class="home-grid">
+      <a class="card court-card pink" href="#mess">
+        <div class="big" aria-hidden="true">🍛</div>
+        <div class="eyebrow">Court no. 1</div>
+        <h2>Mess Court</h2>
+        <p>Thali ki photo daalo. Judge rating dega, roast karega, aur warden ke liye complaint letter bhi likh dega.</p>
+        <span class="go">Case file karo →</span>
+      </a>
+      <a class="card court-card lime" href="#room">
+        <div class="big" aria-hidden="true">🛏️</div>
+        <div class="eyebrow">Court no. 2</div>
+        <h2>Room Court</h2>
+        <p>Dono roommates apni side rakho. Judge decide karega kaun galat hai, saza dega, aur paise ka hisaab bhi.</p>
+        <span class="go">Case file karo →</span>
+      </a>
+      <div class="card gc">
+        <div class="gc-bar">
+          <div class="gc-av" aria-hidden="true" id="gcAv">🚪</div>
+          <div style="min-width:0"><b id="gcTitle">Wing 3 Official</b><small id="gcSub">GC leak #1 · 47 members</small></div>
+          <span class="hand" style="margin-left:auto;font-size:20px;color:var(--lime)">leaked 🫣</span>
+        </div>
+        <div class="gc-screen" id="gcScreen" aria-live="polite"></div>
+        <div class="gc-foot">
+          <div class="gc-reacts">
+            <button class="react" data-r="💀" aria-label="Dead">💀 <span>0</span></button>
+            <button class="react" data-r="😭" aria-label="Crying">😭 <span>0</span></button>
+            <button class="react" data-r="🧢" aria-label="Cap">🧢 <span>0</span></button>
+          </div>
+          <button class="btn white sm" id="gcNext">📱 Agla leak</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="meme-head"><span class="hand" style="font-size:26px">Taaza faisle ⚡</span><a class="btn white sm" href="#docket">Sab dekho</a></div>
+        <div class="docket-mini" id="docketMini"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- MESS COURT -->
+<section class="view" id="view-mess">
+  <div class="wrap">
+    <div class="court-head">
+      <div>
+        <div class="eyebrow">Court no. 1 · Justice Mess-ra presiding</div>
+        <h1>Mess Court 🍛</h1>
+        <p>Plate ki photo daalo ya dish chuno. Judge khaane ko rate karega, roast karega, aur ek formal complaint likhega jo seedha warden ko bhej sakte ho.</p>
+      </div>
+    </div>
+    <div class="court-grid">
+      <form class="card panel" id="messForm" autocomplete="off">
+        <div class="field">
+          <span class="label">1 · Saboot (photo)</span>
+          <label class="drop" id="drop" for="messFile">
+            <span style="font-size:40px" aria-hidden="true">📸</span>
+            <strong>Thali ki photo yahan daalo</strong>
+            <small>Click karo ya drag-drop. Photo nahi hai? Neeche dish chuno.</small>
+            <img id="messPreview" alt="Your mess plate" hidden>
+          </label>
+          <input type="file" id="messFile" accept="image/*" class="sr">
+          <button type="button" class="btn white sm" id="clearPhoto" hidden>Photo hatao</button>
+        </div>
+        <div class="field">
+          <span class="label">2 · Aaj kya bana?</span>
+          <div class="chips" id="dishChips"></div>
+        </div>
+        <div class="field">
+          <label class="label" for="messNotes">3 · Extra gawahi (optional)</label>
+          <input class="input" id="messNotes" placeholder="e.g. roti mein se cricket ball ki awaaz aati hai">
+        </div>
+        <button class="btn" type="submit" id="messGo">🔨 Judge karo</button>
+      </form>
+
+      <div class="card verdict" id="messVerdict" aria-live="polite">
+        <div class="v-top pk">
+          <span class="eyebrow" style="color:var(--ink)" id="mvCase">Case #047 · Verdict</span>
+          <span class="ex-tag" id="mvEx">Example</span>
+        </div>
+        <div class="v-body">
+          <div class="stamp" id="mvStamp">GUILTY</div>
+          <div class="score-row">
+            <div class="score"><span id="mvScore">2.1</span><small>/10</small></div>
+          </div>
+          <div class="v-head" id="mvHead">Dal ne paani se shaadi kar li</div>
+          <p class="quote" id="mvRoast">"Is dal mein dal kam aur Ganga zyada hai. Roti itni tight hai ki inter-hostel fest mein frisbee ke liye register kar do."</p>
+          <div>
+            <div class="label" style="margin-bottom:8px">Charges</div>
+            <div class="charges" id="mvCharges"><span>Paani wali dal</span><span>Rubber roti</span><span>Sabzi identity crisis</span></div>
+          </div>
+          <details class="letter">
+            <summary>📝 Warden ke liye complaint letter <span aria-hidden="true">▾</span></summary>
+            <pre id="mvLetter">Respected Warden Sir/Ma'am,
+
+Aaj raat ki dal mein dal dhoondhne ke liye humne search party bheji thi, woh abhi tak wapas nahi aayi. Roti itni sakht thi ki do students ke daant ab RTI file karne wale hain. Kripya mess committee ke saath ek emergency meeting rakhein aur kam se kam ek baar dal ko dal jaisa banwayein.
+
+Dhanyavaad,
+Ek Bhookha Student</pre>
+          </details>
+          <div class="v-actions">
+            <button class="btn sun sm" id="copyLetter">📋 Letter copy karo</button>
+            <button class="btn white sm" id="messAgain">🔁 Ek aur roast</button>
+            <button class="btn lime sm" id="messShame">💀 Wall of Shame pe daalo</button>
+          </div>
+        </div>
+        <div class="thinking"><div class="bigemo" aria-hidden="true">🧑‍⚖️</div><p id="messThinking">Judge dal mein paani naap rahe hain…</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ROOM COURT -->
+<section class="view" id="view-room">
+  <div class="wrap">
+    <div class="court-head">
+      <div>
+        <div class="eyebrow">Court no. 2 · Roommate disputes</div>
+        <h1>Room Court 🛏️</h1>
+        <p>Dono apni side likho, kharche daalo. Judge decide karega kaun kitna galat hai, kya saza milegi, aur kisko kitne paise dene hain.</p>
+      </div>
+    </div>
+    <div class="court-grid">
+      <form class="card panel" id="roomForm" autocomplete="off">
+        <div class="two">
+          <div class="field"><label class="label" for="nameA"><span class="side-tag" style="background:var(--lime)">A</span>Tum</label><input class="input" id="nameA" value="Rahul" maxlength="20"></div>
+          <div class="field"><label class="label" for="nameB"><span class="side-tag" style="background:var(--pink)">B</span>Roommate</label><input class="input" id="nameB" value="Aman" maxlength="20"></div>
+        </div>
+        <div class="field">
+          <span class="label">Jurm kya hai? (multiple chuno)</span>
+          <div class="chips" id="crimeChips"></div>
+        </div>
+        <div class="field">
+          <label class="label" for="sideA"><span id="labA">Rahul</span> ki side</label>
+          <textarea class="textarea" id="sideA">Ye 3 baje tak tubelight jala ke reels dekhta hai aur bolta hai "vibe ke liye". Mera 8 baje ka lab hota hai.</textarea>
+        </div>
+        <div class="vs">VS</div>
+        <div class="field">
+          <label class="label" for="sideB"><span id="labB">Aman</span> ki side</label>
+          <textarea class="textarea" id="sideB">Andhere mein mujhe neend nahi aati. Aur ye khud subah 6 baje alarm laga ke 9 baar snooze karta hai.</textarea>
+        </div>
+        <div class="field">
+          <span class="label">Judge ka mood</span>
+          <div class="seg" id="moodSeg">
+            <button type="button" data-mood="warden" aria-pressed="false">👮 Strict Warden</button>
+            <button type="button" data-mood="senior" aria-pressed="false">😎 Chill Senior</button>
+            <button type="button" data-mood="savage" aria-pressed="true">🔥 Savage Roaster</button>
+          </div>
+        </div>
+        <div class="field">
+          <span class="label">Shared kharche (50/50 split)</span>
+          <div class="exp-list" id="expList"></div>
+          <button type="button" class="btn white sm" id="addExp" style="align-self:flex-start">＋ Kharcha add karo</button>
+          <div class="settle" id="settleBox"><span id="settleText">Calculating…</span><b id="settleAmt">₹0</b></div>
+        </div>
+        <button class="btn" type="submit" id="roomGo">🔨 Court shuru karo</button>
+      </form>
+
+      <div class="card verdict" id="roomVerdict" aria-live="polite">
+        <div class="v-top">
+          <span class="eyebrow" style="color:var(--ink)" id="rvCase">Room 214 · Verdict</span>
+          <span class="ex-tag" id="rvEx">Example</span>
+        </div>
+        <div class="v-body">
+          <div class="stamp g" id="rvStamp">RAHUL JEETA</div>
+          <div class="v-head" id="rvHead" style="padding-right:130px">Vibe ke naam pe tubelight nahi jalegi</div>
+          <div class="blame">
+            <div class="label">Kaun kitna galat</div>
+            <div class="blame-bar"><i class="a" id="barA" style="width:30%"></i><i class="b" id="barB" style="width:70%"></i></div>
+            <div class="blame-lab"><span id="blameA">Rahul 30%</span><span id="blameB">Aman 70%</span></div>
+          </div>
+          <p class="quote" id="rvRuling">"Vibes koi valid reason nahi hai raat 3 baje tubelight jalane ka. Aman, ₹200 ka desk lamp lo. Rahul, 9 snooze bhi crime hai, warning di jaati hai."</p>
+          <div>
+            <div class="label" style="margin-bottom:8px">Saza</div>
+            <ol class="sentences" id="rvSent">
+              <li>Weekdays pe lights 1 baje off. Aman desk lamp kharidega.</li>
+              <li>Aman ek hafte tak Mon, Wed, Fri ko room mein jhaadu lagayega.</li>
+              <li>Rahul max 2 snooze. Teesra snooze = Aman ko chai pilani padegi.</li>
+            </ol>
+          </div>
+          <div class="settle"><span id="rvSettleText">Aman owes Rahul</span><b id="rvSettleAmt">₹0</b></div>
+          <div class="meme-line" id="rvMeme">"Bhai room hai, Instagram live nahi." 💀</div>
+          <div class="v-actions">
+            <button class="btn sun sm" id="copyVerdict">📋 Group pe bhejo</button>
+            <button class="btn white sm" id="appealBtn">⚖️ High Court mein appeal</button>
+            <button class="btn lime sm" id="roomShame">💀 Wall of Shame</button>
+          </div>
+        </div>
+        <div class="thinking"><div class="bigemo" aria-hidden="true">🧑‍⚖️</div><p id="roomThinking">Judge dono ki chat history padh rahe hain…</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SAZA WHEEL -->
+<section class="view" id="view-wheel">
+  <div class="wrap">
+    <div class="court-head">
+      <div>
+        <div class="eyebrow">Saza tracker · no escape</div>
+        <h1>Saza Wheel 🎡</h1>
+        <p>Court ki saza 48 ghante mein poori karo. Deadline miss ki ya roomie ne report kiya? Wheel ghumao aur jo aaye, karna padega.</p>
+      </div>
+    </div>
+    <div class="court-grid">
+      <div class="card panel">
+        <div class="wheel-wrap">
+          <div class="pointer" aria-hidden="true"></div>
+          <canvas id="wheel" width="760" height="760" aria-label="Punishment wheel" role="img"></canvas>
+          <button class="spin-btn" id="spinBtn">SPIN</button>
+        </div>
+        <div class="result card" id="wheelResult" hidden>
+          <div class="label" id="wrFor">Saza mili</div>
+          <div class="v-head" id="wrText"></div>
+          <small style="font-weight:700;color:var(--muted)">Screenshot lo, proof GC pe daalo 📸</small>
+        </div>
+      </div>
+      <div class="card panel">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+          <h2 class="section-title">Active sazas</h2>
+          <span class="label" id="taskCount"></span>
+        </div>
+        <div class="tasks" id="taskList"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- RANKS -->
+<section class="view" id="view-ranks">
+  <div class="wrap">
+    <div class="court-head">
+      <div>
+        <div class="eyebrow">Shared hostel leaderboard</div>
+        <h1>Room Rankings 🏆</h1>
+        <p>Har case, har poori saza aur har peace streak XP deta hai. Weekly ranking har Monday reset hoti hai. Link apne wing mein bhejo, sabki rooms yahan dikhengi.</p>
+      </div>
+      <div class="filters">
+        <button class="chip" data-lb="week" aria-pressed="true">📅 Is hafte</button>
+        <button class="chip" data-lb="all" aria-pressed="false">♾️ All time</button>
+        <button class="chip pk" data-lb="mine" aria-pressed="false">🏠 Mera hostel</button>
+      </div>
+    </div>
+    <div class="card panel" style="margin-bottom:28px">
+      <div class="lb" id="lbList"></div>
+      <small style="font-weight:700;color:var(--muted)" id="lbNote"></small>
+    </div>
+    <div class="court-head" style="padding-top:8px">
+      <div>
+        <div class="eyebrow">Public record · react karo</div>
+        <h2 class="section-title" style="font-size:40px">Wall of Shame 💀</h2>
+        <p>Har faisla yahan aata hai. Sabse worst mess meal aur sabse toxic roommate ka record. React karke izzat badhao ya ghatao.</p>
+      </div>
+      <div class="filters" id="filters">
+        <button class="chip" data-f="all" aria-pressed="true">Sab</button>
+        <button class="chip pk" data-f="mess" aria-pressed="false">🍛 Mess</button>
+        <button class="chip" data-f="room" aria-pressed="false">🛏️ Room</button>
+      </div>
+    </div>
+    <div class="docket-grid" id="docketGrid"></div>
+  </div>
+</section>
+
+<!-- ME -->
+<section class="view" id="view-me">
+  <div class="wrap">
+    <div class="court-head">
+      <div>
+        <div class="eyebrow">Profile · streaks · achievements</div>
+        <h1>Mera Room 😎</h1>
+        <p>Room ka naam set karo taaki leaderboard pe tum dikho. Weekly challenges poore karo, badges unlock karo.</p>
+      </div>
+    </div>
+    <div class="me-grid">
+      <div style="display:flex;flex-direction:column;gap:24px">
+        <form class="card panel" id="roomSetup" autocomplete="off">
+          <h2 class="section-title">Room ID card 🪪</h2>
+          <div class="two">
+            <div class="field"><label class="label" for="myRoom">Room</label><input class="input" id="myRoom" maxlength="24"></div>
+            <div class="field"><label class="label" for="myHostel">Hostel</label><input class="input" id="myHostel" maxlength="24"></div>
+          </div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap">
+            <button class="btn sky sm" type="submit">💾 Save karo</button>
+            <button class="btn white sm" type="button" id="logoutBtn">✂️ Gate pass phaado (logout)</button>
+          </div>
+        </form>
+        <div class="card panel">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 class="section-title">Weekly challenges</h2><span class="label">Reset: Monday</span></div>
+          <div class="tasks" id="chList"></div>
+        </div>
+        <div class="card panel">
+          <h2 class="section-title">Case history 📂</h2>
+          <div class="hist" id="histList"></div>
+        </div>
+      </div>
+      <div class="card panel">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2 class="section-title">Achievements</h2><span class="label" id="achCount"></span></div>
+        <div class="badges" id="achList"></div>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<!-- GATE PASS LOGIN -->
+<div class="gate" id="gate" hidden>
+  <div class="gate-inner">
+    <div>
+      <div class="eyebrow">RoomCo hostel gate · 24×7 security</div>
+      <h1>Ruko! <span>Gate pass</span> dikhao.</h1>
+      <div class="guard">
+        <div class="guard-face" aria-hidden="true">💂‍♂️</div>
+        <div class="bubble" id="guardSays" aria-live="polite">Bina gate pass ke andar entry nahi. Warden ka order hai 🛑</div>
+      </div>
+    </div>
+    <form class="card pass" id="gateForm" autocomplete="off">
+      <div class="pass-top"><b>🎟️ HOSTEL GATE PASS</b><small id="passNo">NO. 0214</small></div>
+      <div class="pass-body">
+        <div id="newFields" style="display:flex;flex-direction:column;gap:16px">
+          <div class="field"><label class="label" for="gName">Naam (jo GC mein hai)</label><input class="input" id="gName" maxlength="20" placeholder="e.g. Aditya"></div>
+          <div class="two">
+            <div class="field"><label class="label" for="gRoom">Room no.</label><input class="input" id="gRoom" maxlength="12" placeholder="e.g. 214"></div>
+            <div class="field"><label class="label" for="gHostel">Hostel</label><input class="input" id="gHostel" maxlength="24" placeholder="e.g. Hall 4"></div>
+          </div>
+          <div class="field"><span class="label">Apna vibe chuno</span><div class="avs" id="avs"></div></div>
+        </div>
+        <div id="backFields" hidden><div class="v-head" id="backHello">Wapas aa gaye?</div><p style="margin:6px 0 0;color:var(--muted);font-weight:600">Bas apna secret PIN daalo, gate khul jayega.</p></div>
+        <div class="field">
+          <label class="label" for="gPin">Secret PIN (4 digit)</label>
+          <input class="input pin-input" id="gPin" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" placeholder="••••" autocomplete="off">
+          <div class="pin-meter" id="pinMeter">Roomie se chhupa ke rakhna 🤫</div>
+        </div>
+        <button class="btn" type="submit" id="gateGo">🚪 Gate kholo</button>
+        <button class="gate-alt" type="button" id="gateSwitch" hidden>Main ye nahi hoon, naya gate pass banao</button>
+        <div class="pass-stamp" id="passStamp" aria-hidden="true">APPROVED ✓</div>
+        <small style="color:var(--muted);font-weight:600">Fun lock hai, bank nahi. Sab kuch sirf tumhare browser mein save hota hai.</small>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- SOUND DRAWER -->
+<div class="backdrop" id="backdrop" hidden></div>
+<aside class="drawer" id="drawer" hidden aria-label="Sound settings">
+  <div class="drawer-head"><h2 class="section-title">Sound lab 🎧</h2><button class="icon-btn" id="closeDrawer" aria-label="Close">✕</button></div>
+  <div class="field"><span class="label">Sound pack</span><div class="packs" id="packs"></div></div>
+  <div class="field"><label class="label" for="vol">Volume</label><input type="range" id="vol" min="0" max="1" step="0.05"></div>
+  <div class="field">
+    <span class="label">Apni awaaz daalo (mp3, wav, ogg · 800KB tak)</span>
+    <div id="slots" style="display:flex;flex-direction:column;gap:10px"></div>
+  </div>
+  <small style="font-weight:600;color:var(--muted)">Custom sounds sirf is browser mein save hote hain.</small>
+</aside>
+
+<footer><div class="wrap"><span>RoomCo · banaya ek bhookhe hostel student ne jo bas jeetna chahta hai 🏆</span><span>Verdicts AI ke hain, maar-peet tumhari zimmedari 🙏</span></div></footer>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<script src="/assets/js/01-core.js" defer></script>
+<script src="/assets/js/02-ai-judge.js" defer></script>
+<script src="/assets/js/03-sound-toast-confetti.js" defer></script>
+<script src="/assets/js/04-routing.js" defer></script>
+<script src="/assets/js/05-mess-court.js" defer></script>
+<script src="/assets/js/06-room-court.js" defer></script>
+<script src="/assets/js/07-roomco-game-layer.js" defer></script>
+<script src="/assets/js/08-gate-pass-login.js" defer></script>
+<script src="/assets/js/09-friends-court.js" defer></script>
+
+<script src="/assets/js/a11y.js" defer></script>
+<noscript>RoomCo needs JavaScript enabled to run the hostel court.</noscript>
+</body></html>

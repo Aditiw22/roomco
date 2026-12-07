@@ -1,0 +1,12 @@
+{
+  "name": "RoomCo: Hostel Supreme Court",
+  "short_name": "RoomCo",
+  "description": "AI-powered hostel court for mess food and roommate disputes.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#1e2327",
+  "theme_color": "#1e2327",
+  "icons": [
+    { "src": "/assets/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

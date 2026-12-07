@@ -1,0 +1,373 @@
+/* RoomCo - Friends Court (all classes are prefixed fc-) */
+.fc-dialog {
+  --fc-bg: #ffffff;
+  --fc-fg: #1b2433;
+  --fc-muted: #5b6577;
+  --fc-line: #d9deea;
+  --fc-accent: #3b4ee0;
+  --fc-accent-fg: #ffffff;
+  --fc-soft: #f1f3fb;
+  --fc-ok: #137a43;
+  --fc-error: #b3261e;
+  --fc-a: #e0603b;
+  --fc-b: #3b82e0;
+  width: min(640px, calc(100vw - 24px));
+  max-height: min(86vh, 760px);
+  padding: 0;
+  border: 1px solid var(--fc-line);
+  border-radius: 16px;
+  background: var(--fc-bg);
+  color: var(--fc-fg);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.35);
+  font:
+    16px/1.5 system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+  overflow: hidden;
+}
+
+@media (prefers-color-scheme: dark) {
+  .fc-dialog {
+    --fc-bg: #151a26;
+    --fc-fg: #eef1f8;
+    --fc-muted: #a3adc2;
+    --fc-line: #2c3547;
+    --fc-accent: #8b98ff;
+    --fc-accent-fg: #10142a;
+    --fc-soft: #1e2536;
+    --fc-ok: #5fd39a;
+    --fc-error: #ff8a80;
+    --fc-a: #ff8a65;
+    --fc-b: #6fb0ff;
+  }
+}
+
+.fc-dialog::backdrop {
+  background: rgba(10, 14, 25, 0.6);
+}
+
+.fc-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.fc-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--fc-line);
+}
+
+.fc-header h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.fc-header-actions {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.fc-body {
+  padding: 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.fc-status {
+  margin: 0;
+  padding: 0 16px;
+  min-height: 0;
+  font-size: 0.9rem;
+}
+
+.fc-status:not(:empty) {
+  padding: 8px 16px;
+  background: var(--fc-soft);
+  border-bottom: 1px solid var(--fc-line);
+}
+
+.fc-status.fc-ok {
+  color: var(--fc-ok);
+}
+
+.fc-status.fc-error {
+  color: var(--fc-error);
+}
+
+.fc-btn {
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid var(--fc-line);
+  border-radius: 10px;
+  background: var(--fc-bg);
+  color: var(--fc-fg);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.fc-btn:hover {
+  background: var(--fc-soft);
+}
+
+.fc-primary {
+  background: var(--fc-accent);
+  border-color: var(--fc-accent);
+  color: var(--fc-accent-fg);
+}
+
+.fc-primary:hover {
+  filter: brightness(1.08);
+  background: var(--fc-accent);
+}
+
+.fc-ghost {
+  background: transparent;
+}
+
+.fc-link {
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  color: var(--fc-accent);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.fc-fab {
+  position: fixed;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(16px, env(safe-area-inset-bottom));
+  z-index: 900;
+  min-height: 48px;
+  padding: 10px 18px;
+  border: 0;
+  border-radius: 999px;
+  background: #3b4ee0;
+  color: #ffffff;
+  font:
+    600 1rem/1 system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+  box-shadow: 0 8px 24px rgba(20, 30, 90, 0.4);
+  cursor: pointer;
+}
+
+.fc-fab:hover {
+  filter: brightness(1.1);
+}
+
+.fc-fab-badge {
+  position: absolute;
+  top: -6px;
+  right: -4px;
+  min-width: 22px;
+  padding: 3px 6px;
+  border-radius: 999px;
+  background: #d92d20;
+  color: #ffffff;
+  font-size: 0.75rem;
+  text-align: center;
+}
+
+.fc-fab-badge[hidden] {
+  display: none;
+}
+
+.fc-form {
+  display: grid;
+  gap: 12px;
+  margin: 12px 0;
+}
+
+.fc-inline {
+  grid-template-columns: 1fr auto;
+  align-items: end;
+}
+
+.fc-field {
+  display: grid;
+  gap: 4px;
+}
+
+.fc-field label {
+  font-weight: 600;
+  font-size: 0.92rem;
+}
+
+.fc-field small {
+  color: var(--fc-muted);
+}
+
+.fc-input {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid var(--fc-line);
+  border-radius: 10px;
+  background: var(--fc-bg);
+  color: var(--fc-fg);
+  font: inherit;
+  box-sizing: border-box;
+}
+
+textarea.fc-input {
+  resize: vertical;
+}
+
+.fc-tabs {
+  display: flex;
+  gap: 4px;
+  margin: 8px 0 12px;
+  border-bottom: 1px solid var(--fc-line);
+  overflow-x: auto;
+}
+
+.fc-tab {
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: var(--fc-muted);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.fc-tab[aria-selected='true'] {
+  color: var(--fc-fg);
+  border-bottom-color: var(--fc-accent);
+}
+
+.fc-count {
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #d92d20;
+  color: #ffffff;
+  font-size: 0.75rem;
+}
+
+.fc-me,
+.fc-note,
+.fc-meta {
+  margin: 4px 0;
+  color: var(--fc-muted);
+  font-size: 0.92rem;
+}
+
+.fc-list,
+.fc-cases {
+  display: grid;
+  gap: 10px;
+  margin: 8px 0 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.fc-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 8px 12px;
+  border: 1px solid var(--fc-line);
+  border-radius: 12px;
+}
+
+.fc-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.fc-case {
+  padding: 12px 14px;
+  border: 1px solid var(--fc-line);
+  border-radius: 14px;
+}
+
+.fc-case h3,
+.fc-body h3 {
+  margin: 0 0 4px;
+  font-size: 1.02rem;
+}
+
+.fc-case blockquote {
+  margin: 8px 0;
+  padding: 8px 12px;
+  border-left: 3px solid var(--fc-line);
+  background: var(--fc-soft);
+  border-radius: 0 8px 8px 0;
+  overflow-wrap: anywhere;
+}
+
+.fc-verdict {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border: 1px dashed var(--fc-accent);
+  border-radius: 12px;
+}
+
+.fc-verdict h4 {
+  margin: 0 0 6px;
+}
+
+.fc-verdict p {
+  margin: 6px 0;
+}
+
+.fc-blame {
+  display: flex;
+  height: 14px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--fc-soft);
+}
+
+.fc-blame-a {
+  background: var(--fc-a);
+}
+
+.fc-blame-b {
+  background: var(--fc-b);
+}
+
+.fc-fun {
+  font-style: italic;
+}
+
+.fc-dialog :focus-visible,
+.fc-fab:focus-visible {
+  outline: 3px solid #ffbf00;
+  outline-offset: 2px;
+}
+
+@media (max-width: 480px) {
+  .fc-inline {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fc-dialog,
+  .fc-fab,
+  .fc-btn {
+    transition: none;
+    animation: none;
+  }
+}
