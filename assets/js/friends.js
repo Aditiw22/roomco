@@ -664,17 +664,23 @@
   }
 
   /**
-   * Show.
+   * Find the element the panel goes after.
+   * @returns {HTMLElement} Anchor.
    */
-  function show() {
-    if (shown) {
-      return;
-    }
-    shown = true;
+  function showAnchor() {
     let node = bar;
     while (node.parentElement && node.parentElement !== document.body && !node.nextElementSibling) {
       node = node.parentElement;
     }
+    return node;
+  }
+
+  /**
+   * Page elements after the anchor that the panel replaces.
+   * @param {HTMLElement} node - Anchor.
+   * @returns {HTMLElement[]} Siblings.
+   */
+  function showSiblings(node) {
     const sibs = [];
     for (let s = node.nextElementSibling; s; s = s.nextElementSibling) {
       if (
@@ -686,36 +692,81 @@
         sibs.push(s);
       }
     }
-    if (sibs.length) {
-      node.after(panel);
-      hidden = sibs.map((s) => [s, s.style.display]);
-      sibs.forEach((s) => {
-        s.style.display = 'none';
-      });
-      panel.classList.remove('fc-overlay');
-    } else {
-      document.body.append(panel);
-      panel.classList.add('fc-overlay');
-      const r = bar.getBoundingClientRect();
-      panel.style.top = '0';
-      panel.style.bottom = '0';
-      if (r.top > innerHeight / 2) {
-        panel.style.bottom = `${innerHeight - r.top}px`;
-      } else {
-        panel.style.top = `${r.bottom}px`;
-      }
-      let bg = getComputedStyle(document.body).backgroundColor;
-      if (/rgba\(0, 0, 0, 0\)|transparent/.test(bg)) {
-        bg = getComputedStyle(document.documentElement).backgroundColor;
-      }
-      panel.style.background = /rgba\(0, 0, 0, 0\)|transparent/.test(bg) ? 'Canvas' : bg;
+    return sibs;
+  }
+
+  /**
+   * Place the panel inline and hide the page content it replaces.
+   * @param {HTMLElement} node - Anchor.
+   * @param {HTMLElement[]} sibs - Siblings to hide.
+   */
+  function showInline(node, sibs) {
+    node.after(panel);
+    hidden = sibs.map((s) => [s, s.style.display]);
+    sibs.forEach((s) => {
+      s.style.display = 'none';
+    });
+    panel.classList.remove('fc-overlay');
+  }
+
+  /**
+   * First opaque page background colour.
+   * @returns {string} CSS colour.
+   */
+  function showBackground() {
+    const clear = /rgba\(0, 0, 0, 0\)|transparent/;
+    let bg = getComputedStyle(document.body).backgroundColor;
+    if (clear.test(bg)) {
+      bg = getComputedStyle(document.documentElement).backgroundColor;
     }
+    return clear.test(bg) ? 'Canvas' : bg;
+  }
+
+  /**
+   * Place the panel as an overlay below or above the tab bar.
+   */
+  function showOverlay() {
+    document.body.append(panel);
+    panel.classList.add('fc-overlay');
+    const r = bar.getBoundingClientRect();
+    panel.style.top = '0';
+    panel.style.bottom = '0';
+    if (r.top > innerHeight / 2) {
+      panel.style.bottom = `${innerHeight - r.top}px`;
+    } else {
+      panel.style.top = `${r.bottom}px`;
+    }
+    panel.style.background = showBackground();
+  }
+
+  /**
+   * Mark the Friends tab as the current one.
+   */
+  function showMarkTab() {
     [...bar.children].forEach((c) => {
       ACT.forEach((a) => c.classList.remove(a));
       c.removeAttribute('aria-current');
     });
     tab.classList.add(tab.dataset.fcAct || 'active');
     tab.setAttribute('aria-current', 'page');
+  }
+
+  /**
+   * Show the Friends Court panel.
+   */
+  function show() {
+    if (shown) {
+      return;
+    }
+    shown = true;
+    const node = showAnchor();
+    const sibs = showSiblings(node);
+    if (sibs.length) {
+      showInline(node, sibs);
+    } else {
+      showOverlay();
+    }
+    showMarkTab();
     panel.hidden = false;
     draw();
   }

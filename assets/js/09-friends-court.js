@@ -279,38 +279,61 @@
 
   /* ---------- rendering ---------- */
 
-  function render() {
-    if (!dialog) {
-      return;
-    }
+  /**
+   * Remember which field has focus so a redraw can restore it.
+   * @returns {{key: ?string, start: ?number}} Focus info.
+   */
+  function fcCaptureFocus() {
     const active =
       document.activeElement && dialog.contains(document.activeElement)
         ? document.activeElement
         : null;
-    const key = active && active.dataset ? active.dataset.key : null;
-    const start =
-      active && typeof active.selectionStart === 'number' ? active.selectionStart : null;
+    return {
+      key: active && active.dataset ? active.dataset.key : null,
+      start: active && typeof active.selectionStart === 'number' ? active.selectionStart : null,
+    };
+  }
 
-    headerActions.replaceChildren(...headerButtons());
-    let view;
+  /**
+   * Put focus and cursor back after a redraw.
+   * @param {{key: ?string, start: ?number}} focus - Focus info.
+   */
+  function fcRestoreFocus({ key, start }) {
+    if (!key) {
+      return;
+    }
+    const again = dialog.querySelector(`[data-key="${key}"]`);
+    if (!again) {
+      return;
+    }
+    again.focus();
+    if (start !== null && typeof again.setSelectionRange === 'function') {
+      again.setSelectionRange(start, start);
+    }
+  }
+
+  /**
+   * Pick the view for the current state.
+   * @returns {HTMLElement} View.
+   */
+  function fcCurrentView() {
     if (available === false) {
-      view = renderUnavailable();
-    } else if (!session) {
-      view = renderAuth();
-    } else {
-      view = renderMain();
+      return renderUnavailable();
     }
-    bodyEl.replaceChildren(view);
+    return session ? renderMain() : renderAuth();
+  }
 
-    if (key) {
-      const again = dialog.querySelector(`[data-key="${key}"]`);
-      if (again) {
-        again.focus();
-        if (start !== null && typeof again.setSelectionRange === 'function') {
-          again.setSelectionRange(start, start);
-        }
-      }
+  /**
+   * Redraw the dialog.
+   */
+  function render() {
+    if (!dialog) {
+      return;
     }
+    const focus = fcCaptureFocus();
+    headerActions.replaceChildren(...headerButtons());
+    bodyEl.replaceChildren(fcCurrentView());
+    fcRestoreFocus(focus);
   }
 
   /**

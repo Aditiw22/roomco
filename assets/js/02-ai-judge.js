@@ -68,40 +68,64 @@ function shrink(file) {
     img.src = u;
   });
 }
+const AI_OFF_CODES = ['not_granted', 'sampling_disabled', 'not_declared', 'capability_disabled'];
+
 /**
- * Ask judge.
- * @param {Object} options - Options object.
- * @returns {Promise<*>} Resolves when the work is done.
+ * Ask the server-side judge.
+ * @param {string} prompt - Prompt text.
+ * @param {*} images - Optional image input.
+ * @returns {Promise<Object|null>} Verdict or null.
  */
-async function askJudge(prompt, { images, fresh } = {}) {
-  const mode = await aiReady;
-  if (!mode) {
-    return null;
-  }
-  if (mode === 'api') {
-    try {
-      const body = { prompt };
-      if (images) {
-        body.image = await shrink(images);
-      }
-      const r = await fetch('/api/judge', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-      });
-      if (r.status === 429) {
-        toast('Judge thak gaye 😮‍💨 thodi der baad try karo');
-        return null;
-      }
-      if (!r.ok) {
-        throw new Error(`api ${r.status}`);
-      }
-      return await r.json();
-    } catch (e) {
-      toast('Network ka jhol, offline judge se kaam chalate hain');
+async function askJudgeApi(prompt, images) {
+  try {
+    const body = { prompt };
+    if (images) {
+      body.image = await shrink(images);
+    }
+    const r = await fetch('/api/judge', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    if (r.status === 429) {
+      toast('Judge thak gaye 😮‍💨 thodi der baad try karo');
       return null;
     }
+    if (!r.ok) {
+      throw new Error(`api ${r.status}`);
+    }
+    return await r.json();
+  } catch (e) {
+    toast('Network ka jhol, offline judge se kaam chalate hain');
+    return null;
   }
+}
+
+/**
+ * Tell the user why the host-provided judge failed.
+ * @param {*} e - Error with an optional code.
+ */
+function toastSamplingError(e) {
+  const c = e && e.code;
+  if (AI_OFF_CODES.includes(c)) {
+    setAI(false);
+    toast('AI judge chutti pe hai, offline judge faisla dega');
+  } else if (c === 'rate_limited') {
+    toast('Judge thak gaye 😮‍💨 thodi der baad try karo');
+  } else if (c === 'refused') {
+    toast('Judge ne case reject kar diya, kuch aur likho');
+  } else if (c !== 'cancelled') {
+    toast('Network ka jhol, offline judge se kaam chalate hain');
+  }
+}
+
+/**
+ * Ask the host-provided judge.
+ * @param {string} prompt - Prompt text.
+ * @param {{images: *, fresh: boolean}} options - Options.
+ * @returns {Promise<Object|null>} Verdict or null.
+ */
+async function askJudgeSampling(prompt, { images, fresh }) {
   const s = await samplePromise;
   if (!s) {
     return null;
@@ -119,24 +143,26 @@ async function askJudge(prompt, { images, fresh } = {}) {
   try {
     return await s.json(prompt, opts);
   } catch (e) {
-    const c = e && e.code;
-    if (
-      c === 'not_granted' ||
-      c === 'sampling_disabled' ||
-      c === 'not_declared' ||
-      c === 'capability_disabled'
-    ) {
-      setAI(false);
-      toast('AI judge chutti pe hai, offline judge faisla dega');
-    } else if (c === 'rate_limited') {
-      toast('Judge thak gaye 😮‍💨 thodi der baad try karo');
-    } else if (c === 'refused') {
-      toast('Judge ne case reject kar diya, kuch aur likho');
-    } else if (c !== 'cancelled') {
-      toast('Network ka jhol, offline judge se kaam chalate hain');
-    }
+    toastSamplingError(e);
     return null;
   }
+}
+
+/**
+ * Ask the AI judge using whichever backend is ready.
+ * @param {string} prompt - Prompt text.
+ * @param {{images: *, fresh: boolean}} [options] - Options.
+ * @returns {Promise<Object|null>} Verdict or null.
+ */
+async function askJudge(prompt, { images, fresh } = {}) {
+  const mode = await aiReady;
+  if (!mode) {
+    return null;
+  }
+  if (mode === 'api') {
+    return askJudgeApi(prompt, images);
+  }
+  return askJudgeSampling(prompt, { images, fresh });
 }
 /**
  * Has image support.

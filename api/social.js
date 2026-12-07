@@ -531,6 +531,55 @@ function parseBody(req) {
   return body && typeof body === 'object' && !Array.isArray(body) ? body : null;
 }
 
+/**
+ * Own-property check for action tables.
+ * @param {Object} table - Action table.
+ * @param {string} key - Action name.
+ * @returns {boolean} True when the table has the action.
+ */
+function isOwnAction(table, key) {
+  return Object.prototype.hasOwnProperty.call(table, key);
+}
+
+/**
+ * Apply rate limit and size checks, then parse the JSON body.
+ * @param {Object} req - Request.
+ * @param {string} ip - Client IP.
+ * @returns {Object} Parsed body.
+ */
+function readSocialBody(req, ip) {
+  if (!rateLimit(`soc:${ip}`, 600)) {
+    fail(429, 'Too many requests. Slow down.');
+  }
+  if (Number((req.headers && req.headers['content-length']) || 0) > MAX_BODY_BYTES) {
+    fail(413, 'Request too large.');
+  }
+  const body = parseBody(req);
+  if (!body) {
+    fail(400, 'Expected a JSON object.');
+  }
+  return body;
+}
+
+/**
+ * Run an action that needs a signed-in user.
+ * @param {Object} ctx - Config, body, IP, action name and request.
+ * @returns {Promise<Object>} Action result.
+ */
+async function runPrivateAction({ cfg, body, ip, action, req }) {
+  if (!isOwnAction(PRIVATE_ACTIONS, action)) {
+    fail(400, 'Unknown action.');
+  }
+  const me = auth.verifyToken(auth.bearerToken(req), auth.secretFor(cfg));
+  if (!me) {
+    fail(401, 'Please sign in again.');
+  }
+  if (action !== 'sync' && action !== 'badge' && !(await getUser(cfg, me))) {
+    fail(401, 'Account not found. Please sign in again.');
+  }
+  return PRIVATE_ACTIONS[action]({ cfg, body, ip, me });
+}
+
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') {
@@ -544,33 +593,12 @@ module.exports = async (req, res) => {
 
   const ip = clientIp(req);
   try {
-    if (!rateLimit(`soc:${ip}`, 600)) {
-      fail(429, 'Too many requests. Slow down.');
-    }
-    if (Number((req.headers && req.headers['content-length']) || 0) > MAX_BODY_BYTES) {
-      fail(413, 'Request too large.');
-    }
-    const body = parseBody(req);
-    if (!body) {
-      fail(400, 'Expected a JSON object.');
-    }
-
+    const body = readSocialBody(req, ip);
     const action = String(body.action || '');
-    if (Object.prototype.hasOwnProperty.call(PUBLIC_ACTIONS, action)) {
-      return res.status(200).json(await PUBLIC_ACTIONS[action]({ cfg, body, ip }));
-    }
-    if (!Object.prototype.hasOwnProperty.call(PRIVATE_ACTIONS, action)) {
-      fail(400, 'Unknown action.');
-    }
-
-    const me = auth.verifyToken(auth.bearerToken(req), auth.secretFor(cfg));
-    if (!me) {
-      fail(401, 'Please sign in again.');
-    }
-    if (action !== 'sync' && action !== 'badge' && !(await getUser(cfg, me))) {
-      fail(401, 'Account not found. Please sign in again.');
-    }
-    return res.status(200).json(await PRIVATE_ACTIONS[action]({ cfg, body, ip, me }));
+    const result = isOwnAction(PUBLIC_ACTIONS, action)
+      ? await PUBLIC_ACTIONS[action]({ cfg, body, ip })
+      : await runPrivateAction({ cfg, body, ip, action, req });
+    return res.status(200).json(result);
   } catch (e) {
     if (e instanceof HttpError) {
       return res.status(e.status).json({ error: e.message });

@@ -86,41 +86,79 @@ function cleanText(text, max) {
   );
 }
 
+const SANITIZE_DEFAULTS = {
+  maxString: 4000,
+  maxImage: 4000000,
+  maxImages: 3,
+  maxDepth: 8,
+  maxItems: 200,
+  maxKeys: 50,
+};
+
 /**
- * Recursively sanitizes a parsed JSON body: trims text, drops control characters and
- * angle brackets, caps depth, array length and key count, and removes prototype-pollution
- * keys. A few large image payloads (data URLs or long base64 strings) are kept intact up
- * to maxImage; any further long strings are truncated like normal text.
+ * Sanitize a string, letting a limited number of image data URLs through.
+ * @param {string} value - String value.
+ * @param {Object} o - Sanitize options and state.
+ * @returns {string} Clean string.
+ */
+function sanitizeString(value, o) {
+  const looksLikeImage =
+    value.length <= o.maxImage &&
+    (IMAGE_DATA_URL.test(value) ||
+      (value.length >= MIN_RAW_IMAGE_LENGTH && PURE_BASE64.test(value)));
+  if (looksLikeImage && o.state.images < o.maxImages) {
+    o.state.images += 1;
+    return value;
+  }
+  return cleanText(value, o.maxString);
+}
+
+/**
+ * Sanitize a number, boolean or null.
+ * @param {*} value - Scalar value.
+ * @returns {*} Safe scalar.
+ */
+function sanitizeScalar(value) {
+  if (typeof value === 'number') {
+    return Number.isFinite(value) ? value : 0;
+  }
+  return value;
+}
+
+/**
+ * Sanitize the allowed keys of an object.
+ * @param {Object} value - Object value.
+ * @param {Object} o - Sanitize options and state.
+ * @param {number} depth - Current depth.
+ * @returns {Object} Clean object.
+ */
+function sanitizeObject(value, o, depth) {
+  const out = {};
+  for (const key of Object.keys(value).slice(0, o.maxKeys)) {
+    if (!BLOCKED_KEYS.has(key)) {
+      out[key] = sanitizeDeep(value[key], o, depth + 1);
+    }
+  }
+  return out;
+}
+
+/**
+ * Recursively sanitize a value.
+ * @param {*} value - Any value.
+ * @param {Object} [options] - Limits.
+ * @param {number} [depth] - Current depth.
+ * @returns {*} Clean value.
  */
 function sanitizeDeep(value, options = {}, depth = 0) {
-  const o = {
-    maxString: 4000,
-    maxImage: 4000000,
-    maxImages: 3,
-    maxDepth: 8,
-    maxItems: 200,
-    maxKeys: 50,
-    ...options,
-  };
+  const o = { ...SANITIZE_DEFAULTS, ...options };
   if (!o.state) {
     o.state = { images: 0 };
   }
   if (typeof value === 'string') {
-    const looksLikeImage =
-      value.length <= o.maxImage &&
-      (IMAGE_DATA_URL.test(value) ||
-        (value.length >= MIN_RAW_IMAGE_LENGTH && PURE_BASE64.test(value)));
-    if (looksLikeImage && o.state.images < o.maxImages) {
-      o.state.images += 1;
-      return value;
-    }
-    return cleanText(value, o.maxString);
+    return sanitizeString(value, o);
   }
-  if (typeof value === 'number') {
-    return Number.isFinite(value) ? value : 0;
-  }
-  if (typeof value === 'boolean' || value === null) {
-    return value;
+  if (typeof value === 'number' || typeof value === 'boolean' || value === null) {
+    return sanitizeScalar(value);
   }
   if (depth >= o.maxDepth) {
     return null;
@@ -129,13 +167,7 @@ function sanitizeDeep(value, options = {}, depth = 0) {
     return value.slice(0, o.maxItems).map((v) => sanitizeDeep(v, o, depth + 1));
   }
   if (value && typeof value === 'object') {
-    const out = {};
-    for (const key of Object.keys(value).slice(0, o.maxKeys)) {
-      if (!BLOCKED_KEYS.has(key)) {
-        out[key] = sanitizeDeep(value[key], o, depth + 1);
-      }
-    }
-    return out;
+    return sanitizeObject(value, o, depth);
   }
   return null;
 }
