@@ -1,2 +1,4 @@
 User-agent: *
 Allow: /
+
+Sitemap: https://roomco-ten.vercel.app/sitemap.xml
