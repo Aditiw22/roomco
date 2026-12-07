@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+- Fixed README badges and clone URL, synced .env.example, added CODEOWNERS and a docs hygiene test, removed relaxed lint config.
+
 ### Added
 
 - Service worker, offline page and sitemap.
