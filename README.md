@@ -128,9 +128,9 @@ Vercel's own Upstash integration sets `KV_REST_API_URL` and `KV_REST_API_TOKEN`,
 
 Create an online account, add friends by username and file a case against any friend. The friend answers with their side, then the AI judge rules with a blame split and a light punishment. It uses the same Upstash Redis database as the shared leaderboard, so no extra services are needed.
 
-| Variable      | Required | Purpose                                                             |
-| ------------- | -------- | ------------------------------------------------------------------- |
-| `AUTH_SECRET` | No       | Signs login tokens. If unset, a key is derived from the Redis token |
+| Variable      | Required         | Purpose                                                                                       |
+| ------------- | ---------------- | --------------------------------------------------------------------------------------------- |
+| `AUTH_SECRET` | Yes (production) | Signs login tokens. Set a long random value in production, for example `openssl rand -hex 32` |
 
 Privacy: usernames, friend links and case text are stored in your Upstash database. Accounts expire after 180 days without a login and cases after 90 days.
 
