@@ -223,16 +223,136 @@ function fmtLeft(ms) {
     m = Math.floor((ms % 36e5) / 6e4);
   return `${h}h ${m}m bache`;
 }
-RC.renderTasks = () => {
-  const now = Date.now();
-  let ch = false;
+/**
+ * Mark overdue pending tasks as failed.
+ * @param {number} now - Current time in ms.
+ * @returns {boolean} True when something changed.
+ */
+function rcExpireTasks(now) {
+  let changed = false;
   G.tasks.forEach((t) => {
     if (t.s === 'pending' && t.due < now) {
       t.s = 'failed';
-      ch = true;
+      changed = true;
     }
   });
-  if (ch) {
+  return changed;
+}
+
+/**
+ * Empty state for the task list.
+ * @param {HTMLElement} L - List element.
+ */
+function rcEmptyTasks(L) {
+  const p = el(
+    'p',
+    null,
+    'Abhi koi saza pending nahi. Room Court mein case file karo, judge ki saza yahan 48 ghante ke timer ke saath aayegi.'
+  );
+  p.style.fontWeight = '600';
+  p.style.margin = '0';
+  const a = el('a', 'btn lime sm', '🛏️ Room Court jao');
+  a.href = '#room';
+  L.append(p, a);
+}
+
+/**
+ * Finish a task and reward it.
+ * @param {Object} t - Task.
+ */
+function rcCompleteTask(t) {
+  t.s = 'done';
+  save();
+  sfx('win');
+  RC.bump('tasks');
+  RC.award(25, 'Saza poori ki 💪');
+  RC.renderTasks();
+}
+
+/**
+ * Report a skipped task.
+ * @param {Object} t - Task.
+ */
+function rcSkipTask(t) {
+  t.s = 'failed';
+  save();
+  sfx('stamp');
+  toast(`${t.who} ne saza skip ki 🚩 Wheel ka time`);
+  RC.renderTasks();
+}
+
+/**
+ * Checkbox for one task.
+ * @param {Object} t - Task.
+ * @returns {HTMLElement} Checkbox.
+ */
+function rcTaskCheckbox(t) {
+  const cb = el('input');
+  cb.type = 'checkbox';
+  cb.id = `task-${t.id}`;
+  cb.checked = t.s === 'done';
+  cb.disabled = t.s !== 'pending';
+  cb.setAttribute('aria-label', `Saza poori hui: ${t.text}`);
+  cb.addEventListener('change', () => {
+    if (cb.checked) {
+      rcCompleteTask(t);
+    }
+  });
+  return cb;
+}
+
+/**
+ * Status line and buttons for one task.
+ * @param {Object} t - Task.
+ * @param {number} now - Current time in ms.
+ * @returns {HTMLElement} Meta element.
+ */
+function rcTaskMeta(t, now) {
+  const meta = el('div', 'meta');
+  meta.append(el('span', 'badge room', String(t.who).toUpperCase()));
+  if (t.s === 'pending') {
+    meta.append(el('span', null, `⏳ ${fmtLeft(t.due - now)}`));
+    const f = el('button', 'btn white', '🚩 Skip report karo');
+    f.type = 'button';
+    f.addEventListener('click', () => rcSkipTask(t));
+    meta.append(f);
+  }
+  if (t.s === 'failed') {
+    meta.append(el('span', null, '💀 Saza fail'));
+    const s = el('button', 'btn', '🎡 Wheel ghumao');
+    s.type = 'button';
+    s.addEventListener('click', () => {
+      failTarget = t.id;
+      spin();
+    });
+    meta.append(s);
+  }
+  if (t.s === 'done') {
+    meta.append(el('span', null, '✅ Poori hui'));
+  }
+  if (t.s === 'punished') {
+    meta.append(el('span', null, `🎡 Nayi saza: ${t.pun}`));
+  }
+  return meta;
+}
+
+/**
+ * One task row.
+ * @param {Object} t - Task.
+ * @param {number} now - Current time in ms.
+ * @returns {HTMLElement} Row.
+ */
+function rcTaskRow(t, now) {
+  const row = el('div', `task ${t.s}`);
+  const body = el('div');
+  body.append(el('p', null, t.text), rcTaskMeta(t, now));
+  row.append(rcTaskCheckbox(t), body);
+  return row;
+}
+
+RC.renderTasks = () => {
+  const now = Date.now();
+  if (rcExpireTasks(now)) {
     save();
   }
   const L = $('#taskList');
@@ -240,16 +360,7 @@ RC.renderTasks = () => {
   const open = G.tasks.filter((t) => t.s === 'pending' || t.s === 'failed').length;
   $('#taskCount').textContent = `${open} pending · ${G.tasks.length} total`;
   if (!G.tasks.length) {
-    const p = el(
-      'p',
-      null,
-      'Abhi koi saza pending nahi. Room Court mein case file karo, judge ki saza yahan 48 ghante ke timer ke saath aayegi.'
-    );
-    p.style.fontWeight = '600';
-    p.style.margin = '0';
-    const a = el('a', 'btn lime sm', '🛏️ Room Court jao');
-    a.href = '#room';
-    L.append(p, a);
+    rcEmptyTasks(L);
     RC.paint();
     return;
   }
@@ -257,61 +368,7 @@ RC.renderTasks = () => {
   G.tasks
     .slice()
     .sort((a, b) => order[a.s] - order[b.s])
-    .forEach((t) => {
-      const row = el('div', `task ${t.s}`);
-      const cb = el('input');
-      cb.type = 'checkbox';
-      cb.id = `task-${t.id}`;
-      cb.checked = t.s === 'done';
-      cb.disabled = t.s !== 'pending';
-      cb.setAttribute('aria-label', `Saza poori hui: ${t.text}`);
-      cb.addEventListener('change', () => {
-        if (!cb.checked) {
-          return;
-        }
-        t.s = 'done';
-        save();
-        sfx('win');
-        RC.bump('tasks');
-        RC.award(25, 'Saza poori ki 💪');
-        RC.renderTasks();
-      });
-      const body = el('div'),
-        meta = el('div', 'meta');
-      meta.append(el('span', 'badge room', String(t.who).toUpperCase()));
-      if (t.s === 'pending') {
-        meta.append(el('span', null, `⏳ ${fmtLeft(t.due - now)}`));
-        const f = el('button', 'btn white', '🚩 Skip report karo');
-        f.type = 'button';
-        f.addEventListener('click', () => {
-          t.s = 'failed';
-          save();
-          sfx('stamp');
-          toast(`${t.who} ne saza skip ki 🚩 Wheel ka time`);
-          RC.renderTasks();
-        });
-        meta.append(f);
-      }
-      if (t.s === 'failed') {
-        meta.append(el('span', null, '💀 Saza fail'));
-        const s = el('button', 'btn', '🎡 Wheel ghumao');
-        s.type = 'button';
-        s.addEventListener('click', () => {
-          failTarget = t.id;
-          spin();
-        });
-        meta.append(s);
-      }
-      if (t.s === 'done') {
-        meta.append(el('span', null, '✅ Poori hui'));
-      }
-      if (t.s === 'punished') {
-        meta.append(el('span', null, `🎡 Nayi saza: ${t.pun}`));
-      }
-      body.append(el('p', null, t.text), meta);
-      row.append(cb, body);
-      L.appendChild(row);
-    });
+    .forEach((t) => L.appendChild(rcTaskRow(t, now)));
   RC.paint();
 };
 setInterval(() => {

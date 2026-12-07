@@ -210,21 +210,34 @@ SLOTS.forEach(([k]) => {
   }
 });
 /**
- * Render sound.
+ * Create a DOM element with optional class and text.
+ * @param {string} tag - Tag name.
+ * @param {string} [className] - Class names.
+ * @param {string} [text] - Text content.
+ * @returns {HTMLElement} Element.
  */
-function renderSound() {
+function soundEl(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) {
+    node.className = className;
+  }
+  if (text !== undefined) {
+    node.textContent = text;
+  }
+  return node;
+}
+
+/**
+ * Render the sound pack buttons.
+ */
+function soundPackButtons() {
   const P = $('#packs');
   P.textContent = '';
   Object.entries(PACKS).forEach(([id, p]) => {
-    const b = document.createElement('button');
+    const b = soundEl('button', 'pack');
     b.type = 'button';
-    b.className = 'pack';
     b.setAttribute('aria-pressed', snd.pack === id ? 'true' : 'false');
-    const t = document.createElement('span');
-    t.textContent = p.n;
-    const d = document.createElement('small');
-    d.textContent = p.d;
-    b.append(t, d);
+    b.append(soundEl('span', '', p.n), soundEl('small', '', p.d));
     b.addEventListener('click', () => {
       snd.pack = id;
       saveSnd();
@@ -233,88 +246,114 @@ function renderSound() {
     });
     P.appendChild(b);
   });
+}
+
+/**
+ * Keep a small custom sound in storage, drop big ones with a notice.
+ * @param {string} k - Slot key.
+ * @param {File} f - Audio file.
+ */
+function soundPersistCustom(k, f) {
+  if (f.size > 800 * 1024) {
+    delete snd[`c_${k}`];
+    toast('File badi hai: is session mein chalegi, save nahi hogi');
+    return;
+  }
+  const r2 = new FileReader();
+  r2.onload = () => {
+    snd[`c_${k}`] = r2.result;
+    saveSnd();
+  };
+  r2.readAsDataURL(f);
+}
+
+/**
+ * Load an uploaded audio file into a sound slot.
+ * @param {string} k - Slot key.
+ * @param {string} name - Slot name.
+ * @param {File} [f] - Audio file.
+ */
+function soundHandleUpload(k, name, f) {
+  if (!f) {
+    return;
+  }
+  if (!/^audio\//.test(f.type)) {
+    toast('Audio file daalo bhai 🎵');
+    return;
+  }
+  const r1 = new FileReader();
+  r1.onload = async () => {
+    const ok = await loadSlot(k, r1.result);
+    if (!ok) {
+      toast('Ye file play nahi hui, mp3 ya wav try karo');
+      return;
+    }
+    snd.names[k] = f.name;
+    soundPersistCustom(k, f);
+    playSlot(k);
+    renderSound();
+    toast(`🎧 ${name} set ho gaya`);
+    if (window.RC) {
+      RC.bump('sound');
+    }
+  };
+  r1.readAsArrayBuffer(f);
+}
+
+/**
+ * Put a slot back on the pack sound.
+ * @param {string} k - Slot key.
+ * @param {string} name - Slot name.
+ */
+function soundResetSlot(k, name) {
+  delete bufs[k];
+  delete snd[`c_${k}`];
+  delete snd.names[k];
+  saveSnd();
+  renderSound();
+  toast(`${name} wapas pack sound pe`);
+}
+
+/**
+ * One sound slot row.
+ * @param {Array} slot - [key, name, description].
+ * @returns {HTMLElement} Row.
+ */
+function soundSlotRow([k, name, desc]) {
+  const row = soundEl('div', 'slot');
+  const info = soundEl('div');
+  const label = bufs[k] ? `🎵 ${snd.names[k] || 'custom sound'}` : `${desc} · pack wala sound`;
+  info.append(soundEl('b', '', name), soundEl('small', '', label));
+  const inp = soundEl('input');
+  inp.type = 'file';
+  inp.accept = 'audio/*';
+  inp.className = 'sr';
+  inp.id = `snd-${k}`;
+  inp.addEventListener('change', () => soundHandleUpload(k, name, inp.files[0]));
+  const up = soundEl('label', 'btn sun sm', '⬆️ Upload');
+  up.htmlFor = inp.id;
+  const test = soundEl('button', 'btn white sm', '▶️ Test');
+  test.type = 'button';
+  test.addEventListener('click', () => playSlot(k));
+  const rs = soundEl('button', 'btn white sm', '↺ Reset');
+  rs.type = 'button';
+  rs.hidden = !bufs[k];
+  rs.addEventListener('click', () => soundResetSlot(k, name));
+  const btns = soundEl('div', 'slot-btns');
+  btns.append(up, test, rs);
+  row.append(info, btns, inp);
+  return row;
+}
+
+/**
+ * Render the sound settings screen.
+ */
+function renderSound() {
+  soundPackButtons();
   $('#vol').value = snd.vol;
   const S = $('#slots');
   S.textContent = '';
-  SLOTS.forEach(([k, name, desc]) => {
-    const row = document.createElement('div');
-    row.className = 'slot';
-    const info = document.createElement('div');
-    const b = document.createElement('b');
-    b.textContent = name;
-    const sm = document.createElement('small');
-    sm.textContent = bufs[k] ? `🎵 ${snd.names[k] || 'custom sound'}` : `${desc} · pack wala sound`;
-    info.append(b, sm);
-    const inp = document.createElement('input');
-    inp.type = 'file';
-    inp.accept = 'audio/*';
-    inp.className = 'sr';
-    inp.id = `snd-${k}`;
-    const btns = document.createElement('div');
-    btns.className = 'slot-btns';
-    const up = document.createElement('label');
-    up.className = 'btn sun sm';
-    up.htmlFor = inp.id;
-    up.textContent = '⬆️ Upload';
-    const test = document.createElement('button');
-    test.type = 'button';
-    test.className = 'btn white sm';
-    test.textContent = '▶️ Test';
-    test.addEventListener('click', () => playSlot(k));
-    const rs = document.createElement('button');
-    rs.type = 'button';
-    rs.className = 'btn white sm';
-    rs.textContent = '↺ Reset';
-    rs.hidden = !bufs[k];
-    rs.addEventListener('click', () => {
-      delete bufs[k];
-      delete snd[`c_${k}`];
-      delete snd.names[k];
-      saveSnd();
-      renderSound();
-      toast(`${name} wapas pack sound pe`);
-    });
-    inp.addEventListener('change', () => {
-      const f = inp.files[0];
-      if (!f) {
-        return;
-      }
-      if (!/^audio\//.test(f.type)) {
-        toast('Audio file daalo bhai 🎵');
-        return;
-      }
-      const r1 = new FileReader();
-      r1.onload = async () => {
-        const ok = await loadSlot(k, r1.result);
-        if (!ok) {
-          toast('Ye file play nahi hui, mp3 ya wav try karo');
-          return;
-        }
-        snd.names[k] = f.name;
-        if (f.size <= 800 * 1024) {
-          const r2 = new FileReader();
-          r2.onload = () => {
-            snd[`c_${k}`] = r2.result;
-            saveSnd();
-          };
-          r2.readAsDataURL(f);
-        } else {
-          delete snd[`c_${k}`];
-          toast('File badi hai: is session mein chalegi, save nahi hogi');
-        }
-        playSlot(k);
-        renderSound();
-        toast(`🎧 ${name} set ho gaya`);
-        if (window.RC) {
-          RC.bump('sound');
-        }
-      };
-      r1.readAsArrayBuffer(f);
-    });
-    btns.append(up, test, rs);
-    row.append(info, btns, inp);
-    S.appendChild(row);
-  });
+  SLOTS.forEach((slot) => S.appendChild(soundSlotRow(slot)));
 }
 $('#vol').addEventListener('input', (e) => {
   snd.vol = Number(e.target.value);
