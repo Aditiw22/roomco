@@ -2,7 +2,7 @@
 
 ## Reporting a vulnerability
 
-Please open a private security advisory on GitHub (Security tab, "Report a vulnerability") or contact the maintainer through the profile at https://github.com/Aditiw14. Do not file public issues for vulnerabilities.
+Please open a private security advisory on GitHub (Security tab, "Report a vulnerability") or contact the maintainer through the profile at https://github.com/Aditiw22. Do not file public issues for vulnerabilities.
 
 ## Scope and design notes
 
